@@ -11,6 +11,7 @@ import { PERK_PATH_META, rollPerkChoices } from '../data/perks';
 import { REALMS } from '../data/realms';
 import { generateComboTicker, randomStoryEvent } from '../data/storyEvents';
 import { getSystemUpgradeCost, SYSTEM_MAP } from '../data/systems';
+import { artAssets } from './artLoader';
 import { sfx } from './audio';
 import { getBakedSprite } from './pixelSprites';
 import type {
@@ -236,6 +237,7 @@ export class PixelGameEngine {
   }
 
   public attachCanvas(canvas: HTMLCanvasElement) {
+    artAssets.preloadAll();
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.handleResize();
@@ -2053,12 +2055,13 @@ export class PixelGameEngine {
     const labels: Partial<Record<SpriteKind, string>> = {
       slime: '靈氣史萊姆',
       boar: '狂暴妖豬',
-      goblin: '妖市哥布林',
+      puppet: '腐朽石傀儡',
+      goblin: '妖市哥布林弓手',
       bomber: '爆破妖兵',
       skeleton: '古墓骸骨劍士',
       necromancer: '死靈術士',
       disciple: '傲慢外門弟子',
-      wraith: '虛空怨靈',
+      enforcer: '宗門執法衛隊',
       gold_goblin: '黃金哥布林',
     };
     return labels[kind] || '秘境妖魔';
@@ -2109,6 +2112,7 @@ export class PixelGameEngine {
     const vw = canvas.width / dpr;
     const vh = canvas.height / dpr;
     const map = MAPS[this.mapIndex] ?? MAPS[0];
+    const nowMs = performance.now();
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -2119,37 +2123,36 @@ export class PixelGameEngine {
     const camX = this.px - vw / 2 + shakeX;
     const camY = this.py - vh / 2 + shakeY;
 
-    // 1. Pixel Tilemap Floor
+    // 1. Custom Seamless Pixel Tilemap Floor + Deterministic Environmental Props
     ctx.fillStyle = map.floorPrimary;
     ctx.fillRect(0, 0, vw, vh);
 
-    const tile = 48;
-    const startCol = Math.floor(camX / tile) - 1;
-    const endCol = Math.ceil((camX + vw) / tile) + 1;
-    const startRow = Math.floor(camY / tile) - 1;
-    const endRow = Math.ceil((camY + vh) / tile) + 1;
+    const floorPattern = artAssets.getMapPattern(map.tileKey, ctx);
+    if (floorPattern) {
+      ctx.save();
+      ctx.translate(-camX, -camY);
+      ctx.fillStyle = floorPattern;
+      ctx.fillRect(camX - 256, camY - 256, vw + 512, vh + 512);
+      ctx.restore();
+    } else {
+      const tile = 48;
+      const startCol = Math.floor(camX / tile) - 1;
+      const endCol = Math.ceil((camX + vw) / tile) + 1;
+      const startRow = Math.floor(camY / tile) - 1;
+      const endRow = Math.ceil((camY + vh) / tile) + 1;
 
-    for (let row = startRow; row <= endRow; row++) {
-      for (let col = startCol; col <= endCol; col++) {
-        const sx = Math.floor(col * tile - camX);
-        const sy = Math.floor(row * tile - camY);
-        const hash = Math.abs((row * 73856093) ^ (col * 19349663)) % 11;
-        if ((row + col) % 2 === 0) {
-          ctx.fillStyle = map.floorSecondary;
-          ctx.fillRect(sx, sy, tile, tile);
+      for (let row = startRow; row <= endRow; row++) {
+        for (let col = startCol; col <= endCol; col++) {
+          const sx = Math.floor(col * tile - camX);
+          const sy = Math.floor(row * tile - camY);
+          if ((row + col) % 2 === 0) {
+            ctx.fillStyle = map.floorSecondary;
+            ctx.fillRect(sx, sy, tile, tile);
+          }
+          ctx.strokeStyle = map.gridColor;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(sx + 0.5, sy + 0.5, tile, tile);
         }
-        if (hash === 0) {
-          // Ancient rune / moss stone detail
-          ctx.fillStyle = map.floorAccent;
-          ctx.fillRect(sx + 8, sy + 8, 12, 12);
-          ctx.fillRect(sx + 24, sy + 28, 8, 8);
-        } else if (hash === 3) {
-          ctx.fillStyle = map.gridColor;
-          ctx.fillRect(sx + 20, sy + 20, 6, 6);
-        }
-        ctx.strokeStyle = map.gridColor;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(sx + 0.5, sy + 0.5, tile, tile);
       }
     }
 
@@ -2160,10 +2163,35 @@ export class PixelGameEngine {
 
     ctx.translate(-camX, -camY);
 
+    // 1b. Scattered Custom Environmental Props (walls, steles, shrines, pillars)
+    const mapProps = artAssets.getMapProps(map.tileKey);
+    if (mapProps.length > 0) {
+      const cell = 320;
+      const cStart = Math.floor((camX - cell) / cell);
+      const cEnd = Math.ceil((camX + vw + cell) / cell);
+      const rStart = Math.floor((camY - cell) / cell);
+      const rEnd = Math.ceil((camY + vh + cell) / cell);
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      for (let r = rStart; r <= rEnd; r++) {
+        for (let c = cStart; c <= cEnd; c++) {
+          const h = Math.abs((r * 73856093) ^ (c * 19349663));
+          if (h % 3 !== 0) continue;
+          const propImg = mapProps[h % mapProps.length];
+          const wx = c * cell + ((h >> 3) % 190) - 95;
+          const wy = r * cell + ((h >> 7) % 190) - 95;
+          if (Math.abs(wx) > WORLD_HALF - 70 || Math.abs(wy) > WORLD_HALF - 70) continue;
+          if (Math.hypot(wx, wy) < 140) continue;
+          ctx.drawImage(propImg, Math.round(wx - 44), Math.round(wy - 44), 88, 88);
+        }
+      }
+      ctx.restore();
+    }
+
     // 2. Boss red warning telegraph zones
     for (const h of this.hazards) {
       const progress = 1 - h.timer / h.maxTimer;
-      ctx.fillStyle = 'rgba(255, 46, 99, 0.16)';
+      ctx.fillStyle = 'rgba(255, 46, 99, 0.18)';
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -2172,84 +2200,142 @@ export class PixelGameEngine {
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 46, 99, 0.36)';
+      ctx.fillStyle = 'rgba(255, 46, 99, 0.38)';
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.radius * progress, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 3. Expanding shockwave rings
+    // 3. Expanding shockwave rings + Starburst Sword Array FX on gold bursts
+    const fxStrip = artAssets.getFx('hero_attack_fx');
     for (const r of this.rings) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, r.life / r.maxLife);
+      const alpha = Math.max(0, r.life / r.maxLife);
+      ctx.globalAlpha = alpha;
       ctx.strokeStyle = r.color;
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
       ctx.stroke();
+
+      if (fxStrip && r.color === '#FFD700') {
+        const starFrame = 3 + Math.min(2, Math.floor((1 - alpha) * 3));
+        const sz = Math.max(64, r.radius * 1.45);
+        ctx.drawImage(
+          fxStrip.image,
+          starFrame * fxStrip.frameWidth,
+          0,
+          fxStrip.frameWidth,
+          fxStrip.frameHeight,
+          Math.round(r.x - sz / 2),
+          Math.round(r.y - sz / 2),
+          Math.round(sz),
+          Math.round(sz)
+        );
+      }
       ctx.restore();
     }
 
-    // 4. Loot Drops & Rarity Light Pillars
+    // 4. Loot Drops & Custom Icons + Rarity Light Pillars
+    const expIcon = artAssets.getDrop('drop_exp');
+    const goldIcon = artAssets.getDrop('drop_gold');
+    const chestIcon = artAssets.getDrop('drop_chest');
+    const pillarIcon = artAssets.getDrop('drop_pillar');
+
     for (const d of this.drops) {
+      const bobY = Math.sin(nowMs * 0.006 + d.id) * 2.5;
       if (d.kind === 'exp') {
-        ctx.fillStyle = '#2AF598';
-        ctx.fillRect(Math.round(d.x - 4), Math.round(d.y - 4), 8, 8);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(d.x - 2), Math.round(d.y - 2), 3, 3);
+        if (expIcon) {
+          ctx.drawImage(expIcon, Math.round(d.x - 10), Math.round(d.y - 10 + bobY), 20, 20);
+        } else {
+          ctx.fillStyle = '#2AF598';
+          ctx.fillRect(Math.round(d.x - 4), Math.round(d.y - 4), 8, 8);
+        }
       } else if (d.kind === 'gold') {
-        ctx.fillStyle = '#FFD700';
-        ctx.fillRect(Math.round(d.x - 4), Math.round(d.y - 4), 8, 8);
-        ctx.fillStyle = '#FEF08A';
-        ctx.fillRect(Math.round(d.x - 2), Math.round(d.y - 3), 4, 3);
+        if (goldIcon) {
+          ctx.drawImage(goldIcon, Math.round(d.x - 11), Math.round(d.y - 11 + bobY), 22, 22);
+        } else {
+          ctx.fillStyle = '#FFD700';
+          ctx.fillRect(Math.round(d.x - 4), Math.round(d.y - 4), 8, 8);
+        }
       } else if (d.kind === 'equip' && d.item) {
         const meta = RARITY_META[d.item.rarity];
         const rIdx = rarityRank(d.item.rarity);
         if (rIdx >= 2) {
-          const pillarH = 44 + rIdx * 28;
+          const pillarH = 54 + rIdx * 32;
           const grad = ctx.createLinearGradient(d.x, d.y, d.x, d.y - pillarH);
           grad.addColorStop(0, meta.color);
           grad.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = grad;
-          ctx.fillRect(Math.round(d.x - (rIdx >= 4 ? 7 : 4)), Math.round(d.y - pillarH), rIdx >= 4 ? 14 : 8, pillarH);
+          ctx.fillRect(
+            Math.round(d.x - (rIdx >= 4 ? 9 : 5)),
+            Math.round(d.y - pillarH),
+            rIdx >= 4 ? 18 : 10,
+            pillarH
+          );
         }
-        ctx.fillStyle = '#060911';
-        ctx.fillRect(Math.round(d.x - 8), Math.round(d.y - 8), 16, 16);
-        ctx.fillStyle = meta.color;
-        ctx.fillRect(Math.round(d.x - 6), Math.round(d.y - 6), 12, 12);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(d.x - 3), Math.round(d.y - 3), 4, 4);
+        const icon = rIdx >= 4 && pillarIcon ? pillarIcon : chestIcon;
+        if (icon) {
+          const sz = rIdx >= 4 ? 36 : 28;
+          ctx.drawImage(icon, Math.round(d.x - sz / 2), Math.round(d.y - sz / 2 + bobY), sz, sz);
+        } else {
+          ctx.fillStyle = meta.color;
+          ctx.fillRect(Math.round(d.x - 6), Math.round(d.y - 6), 12, 12);
+        }
       }
     }
 
-    // 5. Enemies
+    // 5. Animated 8-Frame Enemies & 9 Unique Bosses
     for (const e of this.enemies) {
-      const sprite = getBakedSprite(e.kind);
+      const strip = artAssets.getSprite(e.kind);
+      const drawSize = e.isBoss ? 118 : e.isElite ? 68 : 52;
+
       // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillStyle = 'rgba(0,0,0,0.46)';
       ctx.beginPath();
-      ctx.ellipse(e.x, e.y + sprite.height * 0.42, e.radius * 0.9, e.radius * 0.38, 0, 0, Math.PI * 2);
+      ctx.ellipse(e.x, e.y + drawSize * 0.36, e.radius * 0.95, e.radius * 0.4, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Elite / Boss aura ring
       if (e.isBoss || e.isElite) {
         ctx.strokeStyle = e.isBoss ? '#FF2E63' : '#FFD700';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.ellipse(e.x, e.y + sprite.height * 0.42, e.radius * 1.15, e.radius * 0.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(e.x, e.y + drawSize * 0.36, e.radius * 1.2, e.radius * 0.52, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      const img = e.flashTimer > 0 ? sprite.flash : sprite.normal;
-      const bob = Math.sin(performance.now() * 0.008 + e.id) * 2;
-      ctx.drawImage(img, Math.round(e.x - sprite.width / 2), Math.round(e.y - sprite.height / 2 + bob));
+      if (strip) {
+        const frame = Math.floor((nowMs * (e.isBoss ? 0.008 : 0.01) + e.id) % strip.frames);
+        const src = e.flashTimer > 0 && strip.flashCanvas ? strip.flashCanvas : strip.image;
+        const flipLeft = e.vx < -4;
+        ctx.save();
+        ctx.translate(Math.round(e.x), Math.round(e.y));
+        if (flipLeft) ctx.scale(-1, 1);
+        ctx.drawImage(
+          src,
+          frame * strip.frameWidth,
+          0,
+          strip.frameWidth,
+          strip.frameHeight,
+          Math.round(-drawSize / 2),
+          Math.round(-drawSize / 2),
+          drawSize,
+          drawSize
+        );
+        ctx.restore();
+      } else {
+        const sprite = getBakedSprite(e.kind);
+        const img = e.flashTimer > 0 ? sprite.flash : sprite.normal;
+        ctx.drawImage(img, Math.round(e.x - sprite.width / 2), Math.round(e.y - sprite.height / 2));
+      }
 
       // Mini HP bar
       if (e.hp < e.maxHp || e.isElite || e.isBoss) {
-        const bw = e.isBoss ? 62 : e.isElite ? 42 : 28;
+        const bw = e.isBoss ? 76 : e.isElite ? 48 : 32;
         const bh = e.isBoss ? 6 : 4;
         const bx = Math.round(e.x - bw / 2);
-        const by = Math.round(e.y - sprite.height / 2 - 10);
+        const by = Math.round(e.y - drawSize * 0.52);
         ctx.fillStyle = '#060911';
         ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
         ctx.fillStyle = e.isBoss ? '#FF2E63' : e.isElite ? '#FFD700' : '#FB7185';
@@ -2257,48 +2343,94 @@ export class PixelGameEngine {
       }
     }
 
-    // 6. Player Hero + System Hologram Halo + Orbiting Spirit Swords
+    // 6. Player Hero (8-Frame Animated Walk + Flip) + Cyber Bagua Halo + Orbiting Custom Pets
     const realm = REALMS[this.realmIndex] ?? REALMS[0];
-    const heroSprite = getBakedSprite(realm.heroSprite);
+    const heroStrip = artAssets.getSprite(realm.heroSprite);
     const sysColor = SYSTEM_MAP[this.systemId].accent;
 
-    // Cyber Daoist Bagua Aura beneath hero
+    // Ground shadow + Cyber Daoist Aura beneath hero
     ctx.save();
-    ctx.strokeStyle = this.buffBerserkTimer > 0 ? '#FF2E63' : sysColor;
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.beginPath();
-    ctx.ellipse(this.px, this.py + 18, 24, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(this.px, this.py + 22, 22, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = this.buffBerserkTimer > 0 ? '#FF2E63' : sysColor;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(this.px, this.py + 22, 28, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    const heroBob = Math.sin(this.walkAnim) * 2.5;
     const blinkSkip = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 20) % 2 === 0;
     if (!blinkSkip) {
-      ctx.drawImage(
-        heroSprite.normal,
-        Math.round(this.px - heroSprite.width / 2),
-        Math.round(this.py - heroSprite.height / 2 + heroBob)
-      );
+      if (heroStrip) {
+        const heroDraw = realm.heroSprite === 'hero_god' ? 76 : 68;
+        const frame = Math.floor(this.walkAnim * 1.1) % heroStrip.frames;
+        const flipLeft = this.pFacingX < -0.05;
+        ctx.save();
+        ctx.translate(Math.round(this.px), Math.round(this.py));
+        if (flipLeft) ctx.scale(-1, 1);
+        ctx.drawImage(
+          heroStrip.image,
+          frame * heroStrip.frameWidth,
+          0,
+          heroStrip.frameWidth,
+          heroStrip.frameHeight,
+          Math.round(-heroDraw / 2),
+          Math.round(-heroDraw / 2 - 4),
+          heroDraw,
+          heroDraw
+        );
+        ctx.restore();
+      } else {
+        const heroSprite = getBakedSprite(realm.heroSprite);
+        ctx.drawImage(
+          heroSprite.normal,
+          Math.round(this.px - heroSprite.width / 2),
+          Math.round(this.py - heroSprite.height / 2)
+        );
+      }
     }
 
-    // Orbiting Spirit Swords visual
+    // Orbiting Spirit Swords & Soul Orb (animated 8-frame strips)
+    const swordPetStrip = artAssets.getFx('pet_flying_sword');
+    const orbPetStrip = artAssets.getFx('pet_soul_orb');
     const orbitCount = (this.perks['sword_orbit'] || 0) + (this.equipped.pet ? 1 : 0);
     for (let i = 0; i < orbitCount; i++) {
       const a = this.orbitAngle + (Math.PI * 2 * i) / orbitCount;
-      const sx = this.px + Math.cos(a) * 68;
-      const sy = this.py + Math.sin(a) * 68;
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(a + Math.PI / 2);
-      ctx.fillStyle = '#FFD700';
-      ctx.fillRect(-3, -10, 6, 18);
-      ctx.fillStyle = '#00F0FF';
-      ctx.fillRect(-5, 4, 10, 3);
-      ctx.restore();
+      const sx = this.px + Math.cos(a) * 72;
+      const sy = this.py + Math.sin(a) * 72;
+      const useOrb = i === 0 && Boolean(this.equipped.pet) && Boolean(orbPetStrip);
+      const petStrip = useOrb ? orbPetStrip : swordPetStrip;
+      if (petStrip) {
+        const f = Math.floor((nowMs * 0.012 + i * 2) % petStrip.frames);
+        ctx.save();
+        ctx.translate(Math.round(sx), Math.round(sy));
+        if (!useOrb) ctx.rotate(a + Math.PI * 0.75);
+        ctx.drawImage(
+          petStrip.image,
+          f * petStrip.frameWidth,
+          0,
+          petStrip.frameWidth,
+          petStrip.frameHeight,
+          -20,
+          -20,
+          40,
+          40
+        );
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(-3, -10, 6, 18);
+        ctx.restore();
+      }
     }
 
-    // 7. Projectiles (Pixel Sword Waves & Enemy Orbs)
+    // 7. Projectiles (Custom Crescent Sword Qi FX & Enemy Orbs)
     for (const p of this.projectiles) {
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -2308,12 +2440,23 @@ export class PixelGameEngine {
         ctx.fillRect(-7, -7, 14, 14);
         ctx.fillStyle = p.color;
         ctx.fillRect(-5, -5, 10, 10);
+      } else if (fxStrip) {
+        const slashFrame = p.isSuperCrit ? 2 : p.isCrit ? 1 : 0;
+        const sz = p.isSuperCrit ? 46 : p.isCrit ? 38 : 32;
+        ctx.drawImage(
+          fxStrip.image,
+          slashFrame * fxStrip.frameWidth,
+          0,
+          fxStrip.frameWidth,
+          fxStrip.frameHeight,
+          Math.round(-sz / 2),
+          Math.round(-sz / 2),
+          sz,
+          sz
+        );
       } else {
-        // Crescent pixel sword Qi
         ctx.fillStyle = p.color;
         ctx.fillRect(-10, -4, 20, 8);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-6, -2, 14, 4);
       }
       ctx.restore();
     }
@@ -2370,7 +2513,7 @@ export class PixelGameEngine {
           hp: Math.max(0, Math.round(boss.hp)),
           maxHp: boss.maxHp,
           isTribulation: boss.isTribulation,
-          portraitKey: boss.portraitKey || 'boss_slime_king',
+          portraitKey: boss.portraitKey || 'boss_01_slime_king',
           realmName: REALMS[boss.realmIndex]?.name || '秘境領主',
         }
       : null;

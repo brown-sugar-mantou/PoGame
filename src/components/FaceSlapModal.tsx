@@ -21,19 +21,19 @@ export const FaceSlapModal: React.FC<FaceSlapModalProps> = ({ event, onChoose })
           <PixelPortrait
             assetKey={event.portraitKey}
             alt={event.speaker}
-            size={84}
+            size={96}
             className="border-rose-400"
           />
           <div className="flex-1 min-w-0">
             <div className="text-base font-bold text-amber-300">{event.speaker}</div>
-            <p className="mt-1.5 text-sm text-white leading-relaxed bg-black/45 p-3 border border-rose-500/40">
+            <p className="mt-1.5 text-sm text-white leading-relaxed bg-black/50 p-3 border border-rose-500/40">
               {event.dialogue}
             </p>
-            <div className="mt-2.5 flex items-start gap-2 bg-cyan-950/50 border border-cyan-400/50 p-2.5 text-xs text-cyan-200">
+            <div className="mt-2.5 flex items-start gap-2.5 bg-cyan-950/55 border border-cyan-400/50 p-2.5 text-xs text-cyan-200">
               <PixelPortrait
-                assetKey="npc_system_ai"
+                assetKey="portrait_system_ai"
                 alt="系統核心"
-                size={34}
+                size={42}
                 className="border-cyan-400"
               />
               <div>

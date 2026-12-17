@@ -3,6 +3,7 @@ import { RefreshCw, Sparkles } from 'lucide-react';
 import { RARITY_META } from '../data/equipment';
 import { PERK_PATH_META } from '../data/perks';
 import type { PerkDef, PerkPath } from '../game/types';
+import { ResonanceIcon } from './PixelAsset';
 
 interface PerkSelectModalProps {
   choices: PerkDef[];
@@ -47,7 +48,7 @@ export const PerkSelectModal: React.FC<PerkSelectModalProps> = ({
           </button>
         </div>
 
-        {/* Resonance progress badges */}
+        {/* Resonance progress badges with custom path emblems */}
         <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
           {(['thunder', 'sword', 'blood', 'greed'] as PerkPath[]).map((p) => {
             const meta = PERK_PATH_META[p];
@@ -56,14 +57,16 @@ export const PerkSelectModal: React.FC<PerkSelectModalProps> = ({
             return (
               <div
                 key={p}
-                className={`px-2 py-0.5 border ${
+                className={`px-2 py-1 border flex items-center gap-1.5 ${
                   active
                     ? 'border-amber-400 bg-amber-500/20 text-amber-200'
                     : 'border-slate-700 bg-slate-900/70 text-slate-300'
                 }`}
               >
-                <span style={{ color: meta.color }}>{meta.name}</span> {cnt}/3{' '}
-                {active ? '★共鳴已覺醒' : ''}
+                <ResonanceIcon path={p} size={20} />
+                <span style={{ color: meta.color }}>{meta.name}</span>
+                <span>{cnt}/3</span>
+                {active && <span className="text-amber-300 font-bold">★共鳴</span>}
               </div>
             );
           })}
@@ -84,8 +87,9 @@ export const PerkSelectModal: React.FC<PerkSelectModalProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-1 text-[11px]">
-                    <span style={{ color: pathMeta.color }} className="font-bold">
-                      {pathMeta.name}
+                    <span className="inline-flex items-center gap-1.5 font-bold" style={{ color: pathMeta.color }}>
+                      <ResonanceIcon path={perk.path} size={22} />
+                      <span>{pathMeta.name}</span>
                     </span>
                     <span
                       className="px-1.5 py-0.5 font-bold"

@@ -1,29 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { getSpriteDataUrl } from '../game/pixelSprites';
-import type { SpriteKind } from '../game/types';
+import type { EquipSlot, PerkPath, SpriteKind } from '../game/types';
 
 const PORTRAIT_TO_SPRITE: Record<string, SpriteKind> = {
-  hero_f: 'hero_f',
-  hero_a: 'hero_a',
-  hero_god: 'hero_god',
-  npc_system_ai: 'boss_thunder',
-  npc_rival_aotian: 'boss_aotian',
-  npc_elder: 'boss_aotian',
-  npc_merchant: 'gold_goblin',
-  npc_disciple_mob: 'disciple',
-  boss_slime_king: 'boss_slime',
-  boss_goblin_emperor: 'boss_goblin',
-  boss_bone_dragon: 'boss_dragon',
-  boss_thunder_avatar: 'boss_thunder',
-  boss_chaos_god: 'boss_chaos',
-};
-
-const ICON_EMOJI: Record<string, { glyph: string; bg: string; border: string }> = {
-  sys_drop: { glyph: '✦', bg: 'from-amber-500/30 to-rose-600/30', border: 'border-amber-400' },
-  sys_stat: { glyph: '▲', bg: 'from-cyan-500/30 to-blue-700/30', border: 'border-cyan-400' },
-  sys_perk: { glyph: '❖', bg: 'from-purple-500/30 to-indigo-700/30', border: 'border-purple-400' },
-  sys_crit: { glyph: '⚡', bg: 'from-rose-500/30 to-amber-500/30', border: 'border-rose-400' },
-  sys_devour: { glyph: '◉', bg: 'from-emerald-500/30 to-purple-800/30', border: 'border-emerald-400' },
+  portrait_hero_humble: 'hero_f',
+  portrait_hero_awaken: 'hero_a',
+  portrait_system_ai: 'boss_thunder',
+  portrait_aotian: 'boss_aotian',
+  portrait_elder_shock: 'boss_elder',
+  portrait_merchant: 'gold_goblin',
+  boss_01_slime_king: 'boss_slime',
+  boss_02_goblin_emperor: 'boss_goblin',
+  boss_03_orc_chieftain: 'boss_orc',
+  boss_04_shadow_bone_dragon: 'boss_dragon',
+  boss_05_law_elder: 'boss_elder',
+  boss_06_aotian: 'boss_aotian',
+  boss_07_void_golem: 'boss_golem',
+  boss_08_heaven_arbiter: 'boss_thunder',
+  boss_09_chaos_ancient_god: 'boss_chaos',
 };
 
 interface PixelPortraitProps {
@@ -33,10 +27,6 @@ interface PixelPortraitProps {
   className?: string;
 }
 
-/**
- * Automatically loads custom generated PNG from /assets/portraits/<assetKey>.png
- * and falls back seamlessly to our built-in pre-baked pixel sprite!
- */
 export const PixelPortrait: React.FC<PixelPortraitProps> = ({
   assetKey,
   alt,
@@ -50,12 +40,12 @@ export const PixelPortrait: React.FC<PixelPortraitProps> = ({
     return getSpriteDataUrl(sprite);
   }, [assetKey]);
 
-  const src = customFailed ? fallbackUrl : `/assets/portraits/${assetKey}.png`;
+  const src = customFailed ? fallbackUrl : `/assets/portraits/${assetKey}.webp`;
 
   return (
     <div
       style={{ width: size, height: size }}
-      className={`relative shrink-0 overflow-hidden bg-[#0B0F1A] border-2 border-cyan-400/70 flex items-center justify-center ${className}`}
+      className={`relative shrink-0 overflow-hidden bg-gradient-to-b from-[#131d36] to-[#080c17] border-2 border-cyan-400/75 flex items-center justify-center ${className}`}
     >
       <img
         src={src}
@@ -63,51 +53,53 @@ export const PixelPortrait: React.FC<PixelPortraitProps> = ({
         onError={() => {
           if (!customFailed) setCustomFailed(true);
         }}
-        className={`pixel-render ${customFailed ? 'w-[84%] h-[84%] object-contain' : 'w-full h-full object-cover'}`}
+        className={`pixel-render ${
+          customFailed
+            ? 'w-[84%] h-[84%] object-contain'
+            : 'w-full h-full object-contain object-top scale-105'
+        }`}
       />
     </div>
   );
 };
 
-interface PixelSystemIconProps {
+export const PixelSystemIcon: React.FC<{
   iconKey: string;
   alt: string;
   size?: number;
-}
+}> = ({ iconKey, alt, size = 44 }) => (
+  <div
+    style={{ width: size, height: size }}
+    className="relative shrink-0 flex items-center justify-center"
+  >
+    <img
+      src={`/assets/icons/${iconKey}.webp`}
+      alt={alt}
+      className="pixel-render w-full h-full object-contain drop-shadow-[0_0_8px_rgba(0,240,255,0.35)]"
+    />
+  </div>
+);
 
-/**
- * Loads custom generated icon from /assets/icons/<iconKey>.png with stylized pixel badge fallback.
- */
-export const PixelSystemIcon: React.FC<PixelSystemIconProps> = ({
-  iconKey,
-  alt,
-  size = 44,
-}) => {
-  const [customFailed, setCustomFailed] = useState(false);
-  const style = ICON_EMOJI[iconKey] || ICON_EMOJI.sys_drop;
+export const EquipSlotIcon: React.FC<{ slot: EquipSlot; size?: number }> = ({
+  slot,
+  size = 36,
+}) => (
+  <img
+    src={`/assets/icons/slot_${slot}.webp`}
+    alt={slot}
+    style={{ width: size, height: size }}
+    className="pixel-render shrink-0 object-contain"
+  />
+);
 
-  if (!customFailed) {
-    return (
-      <div
-        style={{ width: size, height: size }}
-        className={`relative shrink-0 overflow-hidden bg-[#0B0F1A] border-2 ${style.border} flex items-center justify-center`}
-      >
-        <img
-          src={`/assets/icons/${iconKey}.png`}
-          alt={alt}
-          onError={() => setCustomFailed(true)}
-          className="pixel-render w-full h-full object-cover"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      style={{ width: size, height: size }}
-      className={`shrink-0 bg-gradient-to-br ${style.bg} border-2 ${style.border} flex items-center justify-center text-xl font-bold text-white shadow-inner`}
-    >
-      {style.glyph}
-    </div>
-  );
-};
+export const ResonanceIcon: React.FC<{ path: PerkPath; size?: number }> = ({
+  path,
+  size = 24,
+}) => (
+  <img
+    src={`/assets/icons/res_${path}.webp`}
+    alt={path}
+    style={{ width: size, height: size }}
+    className="pixel-render shrink-0 object-contain"
+  />
+);

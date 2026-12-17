@@ -2,6 +2,7 @@ import React from 'react';
 import { Hammer, Trash2, X, ShieldCheck } from 'lucide-react';
 import { getEnhanceCost, RARITY_META, SLOT_LABEL } from '../data/equipment';
 import type { EquipSlot, EquipmentItem, HudSnapshot } from '../game/types';
+import { EquipSlotIcon } from './PixelAsset';
 
 interface InventoryModalProps {
   hud: HudSnapshot;
@@ -28,12 +29,18 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
         <div className="p-4 border-b border-cyan-400/30 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-amber-200">神裝乾坤袋・裝備強化</h2>
-            <div className="text-xs text-slate-300 mt-0.5">
-              靈石金幣：<span className="text-amber-300 font-bold">{hud.gold.toLocaleString()}</span>
-              {' · '}
-              強化石：<span className="text-emerald-300 font-bold">{hud.enhanceStones.toLocaleString()}</span>
-              {' · '}
-              總戰力：<span className="text-cyan-300 font-bold">{hud.stats.combatPower.toLocaleString()}</span>
+            <div className="text-xs text-slate-300 mt-1 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1">
+                <img src="/assets/icons/drop_gold.webp" alt="金幣" className="w-4 h-4 pixel-render" />
+                靈石金幣：<span className="text-amber-300 font-bold">{hud.gold.toLocaleString()}</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <img src="/assets/icons/drop_stone.webp" alt="強化石" className="w-4 h-4 pixel-render" />
+                強化石：<span className="text-emerald-300 font-bold">{hud.enhanceStones.toLocaleString()}</span>
+              </span>
+              <span>
+                總戰力：<span className="text-cyan-300 font-bold">{hud.stats.combatPower.toLocaleString()}</span>
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -77,28 +84,38 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     key={slot}
                     className="p-2.5 bg-[#0c1324] border border-slate-700/90 flex items-center justify-between gap-2"
                   >
-                    <div className="min-w-0">
-                      <div className="text-[11px] text-slate-400">{SLOT_LABEL[slot]}</div>
-                      {item ? (
-                        <>
-                          <div
-                            className="text-sm font-bold truncate"
-                            style={{ color: RARITY_META[item.rarity].color }}
-                          >
-                            {item.name} {item.enhance > 0 ? `+${item.enhance}` : ''}
-                          </div>
-                          <div className="text-[11px] text-slate-300 flex flex-wrap gap-x-2 mt-0.5">
-                            {item.atk > 0 && <span>攻 +{Math.round(item.atk * (1 + item.enhance * 0.18))}</span>}
-                            {item.def > 0 && <span>防 +{Math.round(item.def * (1 + item.enhance * 0.18))}</span>}
-                            {item.hp > 0 && <span>血 +{Math.round(item.hp * (1 + item.enhance * 0.18))}</span>}
-                            {item.critRate > 0 && <span>暴擊 +{item.critRate}%</span>}
-                            {item.critDmg > 0 && <span>爆傷 +{item.critDmg}%</span>}
-                            <span className="text-amber-300">戰力 {item.powerScore}</span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="text-xs text-slate-500">尚未裝備</div>
-                      )}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="p-1 border bg-black/50 shrink-0"
+                        style={{
+                          borderColor: item ? RARITY_META[item.rarity].color : '#334155',
+                        }}
+                      >
+                        <EquipSlotIcon slot={slot} size={36} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[11px] text-slate-400">{SLOT_LABEL[slot]}</div>
+                        {item ? (
+                          <>
+                            <div
+                              className="text-sm font-bold truncate"
+                              style={{ color: RARITY_META[item.rarity].color }}
+                            >
+                              {item.name} {item.enhance > 0 ? `+${item.enhance}` : ''}
+                            </div>
+                            <div className="text-[11px] text-slate-300 flex flex-wrap gap-x-2 mt-0.5">
+                              {item.atk > 0 && <span>攻 +{Math.round(item.atk * (1 + item.enhance * 0.18))}</span>}
+                              {item.def > 0 && <span>防 +{Math.round(item.def * (1 + item.enhance * 0.18))}</span>}
+                              {item.hp > 0 && <span>血 +{Math.round(item.hp * (1 + item.enhance * 0.18))}</span>}
+                              {item.critRate > 0 && <span>暴擊 +{item.critRate}%</span>}
+                              {item.critDmg > 0 && <span>爆傷 +{item.critDmg}%</span>}
+                              <span className="text-amber-300">戰力 {item.powerScore}</span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-xs text-slate-500">尚未裝備</div>
+                        )}
+                      </div>
                     </div>
 
                     {item && cost && (
@@ -150,30 +167,38 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       key={item.id}
                       className="p-2.5 bg-[#0c1324] border border-slate-700/80 flex items-center justify-between gap-2"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="text-[10px] px-1.5 py-0.5 font-bold"
-                            style={{
-                              backgroundColor: RARITY_META[item.rarity].bg,
-                              color: RARITY_META[item.rarity].color,
-                            }}
-                          >
-                            {RARITY_META[item.rarity].label}
-                          </span>
-                          <span
-                            className="text-xs font-bold truncate"
-                            style={{ color: RARITY_META[item.rarity].color }}
-                          >
-                            {item.name}
-                          </span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className="p-0.5 border bg-black/50 shrink-0"
+                          style={{ borderColor: RARITY_META[item.rarity].color }}
+                        >
+                          <EquipSlotIcon slot={item.slot} size={32} />
                         </div>
-                        <div className="text-[11px] text-slate-300 mt-1 flex flex-wrap gap-x-2">
-                          <span>{SLOT_LABEL[item.slot]}</span>
-                          <span>戰力 {item.powerScore}</span>
-                          <span className={delta >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400'}>
-                            {delta >= 0 ? `▲ +${delta}` : `▼ ${delta}`}
-                          </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="text-[10px] px-1.5 py-0.5 font-bold"
+                              style={{
+                                backgroundColor: RARITY_META[item.rarity].bg,
+                                color: RARITY_META[item.rarity].color,
+                              }}
+                            >
+                              {RARITY_META[item.rarity].label}
+                            </span>
+                            <span
+                              className="text-xs font-bold truncate"
+                              style={{ color: RARITY_META[item.rarity].color }}
+                            >
+                              {item.name}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-300 mt-1 flex flex-wrap gap-x-2">
+                            <span>{SLOT_LABEL[item.slot]}</span>
+                            <span>戰力 {item.powerScore}</span>
+                            <span className={delta >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400'}>
+                              {delta >= 0 ? `▲ +${delta}` : `▼ ${delta}`}
+                            </span>
+                          </div>
                         </div>
                       </div>
                       <button

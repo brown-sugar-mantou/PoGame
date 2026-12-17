@@ -6,7 +6,7 @@ interface SpriteRecipe {
   scale: number;
 }
 
-const RECIPES: Record<SpriteKind, SpriteRecipe> = {
+const RECIPES: Partial<Record<SpriteKind, SpriteRecipe>> = {
   hero_f: {
     scale: 2.6,
     palette: {
@@ -309,7 +309,7 @@ const RECIPES: Record<SpriteKind, SpriteRecipe> = {
       '................',
     ],
   },
-  wraith: {
+  enforcer: {
     scale: 2.5,
     palette: {
       '.': '',
@@ -561,7 +561,7 @@ function bake(kind: SpriteKind): BakedSprite {
   const existing = cache.get(kind);
   if (existing) return existing;
 
-  const recipe = RECIPES[kind];
+  const recipe = RECIPES[kind] ?? RECIPES.slime!;
   const rows = recipe.grid.length;
   const cols = recipe.grid[0].length;
   const px = Math.max(2, Math.round(recipe.scale));

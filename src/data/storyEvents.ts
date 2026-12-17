@@ -5,7 +5,7 @@ export const STORY_EVENTS: StoryEventDef[] = [
     id: 'evt_aotian_mock',
     title: '【反派打臉事件】外門天驕的羞辱',
     speaker: '天驕大師兄・傲天',
-    portraitKey: 'npc_rival_aotian',
+    portraitKey: 'portrait_aotian',
     dialogue:
       '「哈哈哈！這不是被逐出宗門的 F 級廢柴嗎？拿把破鐵劍也敢在秘境裡丟人現眼，跪下磕三個響頭，本少主賞你兩塊碎靈石！」',
     systemComment:
@@ -31,7 +31,7 @@ export const STORY_EVENTS: StoryEventDef[] = [
     id: 'evt_elder_tax',
     title: '【勢利長老刁難】秘境抽成令',
     speaker: '勢利執法大長老',
-    portraitKey: 'npc_elder',
+    portraitKey: 'portrait_elder_shock',
     dialogue:
       '「站住！此地靈脈歸宗門所有，你這沒背景的散修想在此刷怪，先交出八成戰利品，否則別怪老夫叫執法隊清場！」',
     systemComment:
@@ -55,11 +55,11 @@ export const STORY_EVENTS: StoryEventDef[] = [
   },
   {
     id: 'evt_mob_bet',
-    title: '【路人嘲諷賭約】看扁你的外門弟子',
-    speaker: '嘲諷外門弟子',
-    portraitKey: 'npc_disciple_mob',
+    title: '【震驚全場賭約】看扁你的宗門長老與弟子',
+    speaker: '震驚的執法長老',
+    portraitKey: 'portrait_elder_shock',
     dialogue:
-      '「快看快看！那個萬年吊車尾居然說要十秒清場？要是他真能辦到，我當場把這塊地磚吞下去！」',
+      '「荒謬！那個萬年吊車尾居然說要十秒清場？要是他真能辦到，老夫當場把這塊演武場地磚吞下去！」',
     systemComment:
       '叮！全場路人震驚值蓄力中，請宿主立刻表演什麼叫「掛壁的含金量」！',
     choices: [
@@ -83,7 +83,7 @@ export const STORY_EVENTS: StoryEventDef[] = [
     id: 'evt_merchant_box',
     title: '【神秘奇遇】黑袍盲盒商人現身',
     speaker: '神秘黑袍商人',
-    portraitKey: 'npc_merchant',
+    portraitKey: 'portrait_merchant',
     dialogue:
       '「桀桀桀……年輕人，我看你周身閃爍著禁忌的系統藍光。這口『諸天盲盒』裡要嘛是傳說神兵，要嘛是成群黃金妖怪，敢不敢賭一把？」',
     systemComment:

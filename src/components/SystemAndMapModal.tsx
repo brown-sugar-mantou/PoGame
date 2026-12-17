@@ -4,7 +4,7 @@ import { MAPS } from '../data/maps';
 import { REALMS } from '../data/realms';
 import { getSystemUpgradeCost, SYSTEM_MAP } from '../data/systems';
 import type { HudSnapshot } from '../game/types';
-import { PixelSystemIcon } from './PixelAsset';
+import { PixelPortrait, PixelSystemIcon } from './PixelAsset';
 
 interface SystemAndMapModalProps {
   hud: HudSnapshot;
@@ -80,7 +80,7 @@ export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
             <div className="space-y-4">
               <div className="pixel-panel-gold p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <PixelSystemIcon iconKey={sys.iconKey} alt={sys.name} size={56} />
+                  <PixelSystemIcon iconKey={sys.iconKey} alt={sys.name} size={62} />
                   <div>
                     <div className="text-lg font-bold" style={{ color: sys.accent }}>
                       {sys.name} Lv.{hud.systemLevel}/10
@@ -133,7 +133,6 @@ export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
                 </div>
               </div>
 
-              {/* Permanent bonus stats breakdown */}
               <div className="p-3 bg-[#0b1120] border border-slate-700/80 text-xs grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div>
                   <div className="text-slate-400">最終攻擊</div>
@@ -164,33 +163,48 @@ export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
           {tab === 'realm' && (
             <div className="space-y-3">
               {nextRealm ? (
-                <div className="pixel-panel-red p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs text-rose-300 font-bold">下一境界渡劫試煉</div>
-                    <div className="text-lg font-bold text-amber-200">
-                      {REALMS[hud.realmIndex].name} → {nextRealm.name}（{nextRealm.title}）
+                <div className="relative overflow-hidden pixel-panel-red">
+                  <img
+                    src="/assets/scenes/scene_tribulation.webp"
+                    alt="渡劫天雷"
+                    className="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none"
+                  />
+                  <div className="relative z-10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-[#180710]/90 via-[#180710]/70 to-transparent">
+                    <div className="flex items-center gap-3">
+                      <PixelPortrait
+                        assetKey={nextRealm.bossPortrait}
+                        alt={nextRealm.bossName}
+                        size={68}
+                        className="border-rose-400"
+                      />
+                      <div>
+                        <div className="text-xs text-rose-300 font-bold">下一境界渡劫試煉</div>
+                        <div className="text-lg font-bold text-amber-200">
+                          {REALMS[hud.realmIndex].name} → {nextRealm.name}（{nextRealm.title}）
+                        </div>
+                        <div className="text-xs text-slate-200 mt-1">
+                          突破條件：等級 Lv.{nextRealm.reqLevel}（目前 Lv.{hud.level}）
+                          {nextRealm.reqAbyssFloor > 0 &&
+                            ` + 無盡深淵第 ${nextRealm.reqAbyssFloor} 層（目前 ${hud.abyssFloor} 層）`}
+                        </div>
+                        <div className="text-xs text-cyan-300 mt-0.5">
+                          守門 BOSS：{nextRealm.bossName} ｜ 獎勵：{nextRealm.unlockNote}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-300 mt-1">
-                      突破條件：等級 Lv.{nextRealm.reqLevel}（目前 Lv.{hud.level}）
-                      {nextRealm.reqAbyssFloor > 0 &&
-                        ` + 無盡深淵第 ${nextRealm.reqAbyssFloor} 層（目前 ${hud.abyssFloor} 層）`}
-                    </div>
-                    <div className="text-xs text-cyan-300 mt-0.5">
-                      守門 BOSS：{nextRealm.bossName} ｜ 獎勵：{nextRealm.unlockNote}
-                    </div>
+                    <button
+                      type="button"
+                      disabled={!hud.canBreakthrough}
+                      onClick={() => {
+                        onSummonTribulation();
+                        onClose();
+                      }}
+                      className="pixel-btn pixel-btn-red px-4 py-2.5 text-sm font-bold text-rose-100 flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shrink-0"
+                    >
+                      <Flame className="w-4 h-4" />
+                      <span>{hud.canBreakthrough ? '召喚渡劫 BOSS！' : '修為尚未圓滿'}</span>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    disabled={!hud.canBreakthrough}
-                    onClick={() => {
-                      onSummonTribulation();
-                      onClose();
-                    }}
-                    className="pixel-btn pixel-btn-red px-4 py-2.5 text-sm font-bold text-rose-100 flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shrink-0"
-                  >
-                    <Flame className="w-4 h-4" />
-                    <span>{hud.canBreakthrough ? '召喚渡劫 BOSS！' : '修為尚未圓滿'}</span>
-                  </button>
                 </div>
               ) : (
                 <div className="pixel-panel-gold p-4 text-center text-amber-200 font-bold">
@@ -241,21 +255,28 @@ export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
                         : 'border-slate-800 bg-[#0a0f1c] opacity-55'
                     }`}
                   >
-                    <div>
-                      <div className="text-sm font-bold text-white flex items-center gap-2">
-                        <span>{m.name}</span>
-                        {m.isAbyss && (
-                          <span className="text-[10px] px-1.5 py-0.5 bg-rose-500/30 border border-rose-400 text-rose-200">
-                            目前第 {hud.abyssFloor} 層
-                          </span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={`/assets/tiles/${m.tileKey}_tile.webp`}
+                        alt={m.name}
+                        className="w-12 h-12 pixel-render border border-cyan-500/50 object-cover shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-white flex items-center gap-2">
+                          <span>{m.name}</span>
+                          {m.isAbyss && (
+                            <span className="text-[10px] px-1.5 py-0.5 bg-rose-500/30 border border-rose-400 text-rose-200">
+                              目前第 {hud.abyssFloor} 層
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-300 mt-0.5">{m.subtitle}</div>
+                        {!unlocked && (
+                          <div className="text-[11px] text-rose-400 mt-0.5">
+                            需要境界：{REALMS[m.reqRealm].name} 解鎖
+                          </div>
                         )}
                       </div>
-                      <div className="text-xs text-slate-300 mt-0.5">{m.subtitle}</div>
-                      {!unlocked && (
-                        <div className="text-[11px] text-rose-400 mt-0.5">
-                          需要境界：{REALMS[m.reqRealm].name} 解鎖
-                        </div>
-                      )}
                     </div>
                     <button
                       type="button"

@@ -6,7 +6,6 @@ import {
   Compass,
   Crown,
   Flame,
-  Magnet,
   Swords,
   Trophy,
   Volume2,
@@ -60,7 +59,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   const sys = SYSTEM_MAP[hud.systemId];
   const map = MAPS[hud.mapIndex] ?? MAPS[0];
 
-  // Touch virtual joystick
   const joyRef = useRef<HTMLDivElement | null>(null);
   const [joyKnob, setJoyKnob] = useState({ x: 0, y: 0 });
   const joyActive = useRef(false);
@@ -93,7 +91,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-2">
           {/* Hero Status Card */}
           <div className="pointer-events-auto pixel-panel px-3 py-2 flex items-center gap-2.5 max-w-full">
-            <PixelPortrait assetKey={realm.heroPortrait} alt={hud.displayName} size={48} />
+            <PixelPortrait assetKey={realm.heroPortrait} alt={hud.displayName} size={52} />
             <div className="min-w-[165px] sm:min-w-[215px]">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-white truncate">{hud.displayName}</span>
@@ -102,7 +100,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 </span>
               </div>
 
-              {/* HP Bar */}
               <div className="mt-1 h-3 bg-slate-900 border border-slate-700 relative overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-100"
@@ -114,7 +111,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 </span>
               </div>
 
-              {/* EXP Bar */}
               <div className="mt-1 h-2 bg-slate-900 border border-slate-700 overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-150"
@@ -122,7 +118,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 />
               </div>
 
-              {/* Currencies & Combat Power */}
               <div className="mt-1 flex flex-wrap items-center gap-x-2.5 text-[11px]">
                 <span className="text-amber-300 font-bold">
                   戰力 {hud.stats.combatPower.toLocaleString()}
@@ -221,7 +216,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <PixelPortrait
               assetKey={hud.activeBoss.portraitKey}
               alt={hud.activeBoss.name}
-              size={44}
+              size={50}
               className="border-rose-400"
             />
             <div className="flex-1 min-w-0">
@@ -258,7 +253,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 
       {/* BOTTOM BAR */}
       <div className="flex items-end justify-between gap-2">
-        {/* Left: Virtual Joystick (mobile/touch) + Recent Story Log (desktop) */}
+        {/* Left: Virtual Joystick (mobile) + Recent Story Log (desktop) */}
         <div className="flex items-end gap-2">
           <div
             ref={joyRef}
@@ -305,7 +300,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           </div>
         </div>
 
-        {/* Center: Active Skills + Breakthrough CTA */}
+        {/* Center: Custom Pixel Skill Buttons + Breakthrough CTA */}
         <div className="pointer-events-auto flex flex-col items-center gap-2">
           {hud.canBreakthrough && (
             <button
@@ -322,43 +317,47 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <SkillButton
               hotkey="SPC"
               label="瞬步"
+              iconUrl="/assets/icons/skill_dash.webp"
               cd={hud.cooldowns.dash}
               maxCd={hud.cooldowns.dashMax}
-              color="#38BDF8"
               onClick={onDash}
             />
             <SkillButton
               hotkey="1"
               label="萬劍"
+              iconUrl="/assets/icons/skill_1.webp"
               cd={hud.cooldowns.skill1}
               maxCd={hud.cooldowns.skill1Max}
-              color="#FFD700"
               onClick={onSkill1}
             />
             <SkillButton
               hotkey="2"
               label="天雷"
+              iconUrl="/assets/icons/skill_2.webp"
               cd={hud.cooldowns.skill2}
               maxCd={hud.cooldowns.skill2Max}
-              color="#00F0FF"
               onClick={onSkill2}
             />
             <SkillButton
               hotkey="3"
               label="神罰"
+              iconUrl="/assets/icons/skill_3.webp"
               cd={hud.cooldowns.skill3}
               maxCd={hud.cooldowns.skill3Max}
-              color="#FF2E63"
               onClick={onSkill3}
             />
             <button
               type="button"
               onClick={onMagnet}
-              className="pixel-btn w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center text-emerald-300 cursor-pointer"
+              className="pixel-btn w-13 h-13 sm:w-15 sm:h-15 flex flex-col items-center justify-center p-1 cursor-pointer"
               title="按 E 吸取全場光柱與靈石"
             >
-              <Magnet className="w-4 h-4" />
-              <span className="text-[10px] mt-0.5">吸寶</span>
+              <img
+                src="/assets/icons/drop_magnet.webp"
+                alt="吸寶"
+                className="w-7 h-7 sm:w-8 sm:h-8 pixel-render object-contain"
+              />
+              <span className="text-[10px] text-cyan-200 font-bold leading-none mt-0.5">吸寶</span>
             </button>
           </div>
         </div>
@@ -375,7 +374,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           <MenuBtn icon={<Compass className="w-4 h-4 text-purple-300" />} label="秘境" onClick={() => onOpenSystem('map')} />
           <MenuBtn
             icon={<Backpack className="w-4 h-4 text-emerald-300" />}
-            label={`背包`}
+            label="背包"
             badge={hud.inventory.length > 0 ? String(hud.inventory.length) : undefined}
             onClick={onOpenInventory}
           />
@@ -390,29 +389,36 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 const SkillButton: React.FC<{
   hotkey: string;
   label: string;
+  iconUrl: string;
   cd: number;
   maxCd: number;
-  color: string;
   onClick: () => void;
-}> = ({ hotkey, label, cd, maxCd, color, onClick }) => {
+}> = ({ hotkey, label, iconUrl, cd, maxCd, onClick }) => {
   const ready = cd <= 0.05;
   const pct = Math.min(100, Math.round((cd / maxCd) * 100));
   return (
     <button
       type="button"
       onClick={onClick}
-      className="pixel-btn relative w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center overflow-hidden cursor-pointer"
-      style={{ borderColor: ready ? color : '#334155' }}
+      className="relative w-13 h-13 sm:w-15 sm:h-15 flex flex-col items-center justify-center overflow-hidden cursor-pointer transition hover:brightness-115 active:translate-y-0.5"
+      title={`${label} (${hotkey})`}
     >
+      <img
+        src={iconUrl}
+        alt={label}
+        className={`w-full h-full pixel-render object-contain ${ready ? '' : 'opacity-45 grayscale'}`}
+      />
       {!ready && (
         <div
-          className="absolute inset-x-0 bottom-0 bg-black/70 pointer-events-none"
+          className="absolute inset-x-0 bottom-0 bg-black/65 pointer-events-none"
           style={{ height: `${pct}%` }}
         />
       )}
-      <span className="text-[9px] text-slate-400 absolute top-0.5 left-1 font-pixel-en">{hotkey}</span>
-      <span className="text-xs font-bold relative z-10" style={{ color: ready ? color : '#94a3b8' }}>
-        {ready ? label : `${cd.toFixed(1)}`}
+      <span className="absolute top-0.5 left-1 px-0.5 bg-black/75 text-[8px] text-cyan-200 font-pixel-en">
+        {hotkey}
+      </span>
+      <span className="absolute bottom-0.5 inset-x-0 text-center text-[10px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+        {ready ? label : `${cd.toFixed(1)}s`}
       </span>
     </button>
   );

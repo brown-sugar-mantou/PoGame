@@ -12,17 +12,21 @@ export type SpriteKind =
   | 'hero_god'
   | 'slime'
   | 'boar'
+  | 'puppet'
   | 'goblin'
   | 'bomber'
   | 'skeleton'
   | 'necromancer'
   | 'disciple'
-  | 'wraith'
+  | 'enforcer'
   | 'gold_goblin'
   | 'boss_slime'
   | 'boss_goblin'
+  | 'boss_orc'
   | 'boss_dragon'
+  | 'boss_elder'
   | 'boss_aotian'
+  | 'boss_golem'
   | 'boss_thunder'
   | 'boss_chaos';
 
@@ -57,7 +61,7 @@ export interface RealmDef {
   bossName: string;
   bossSprite: SpriteKind;
   bossPortrait: string;
-  heroPortrait: 'hero_f' | 'hero_a' | 'hero_god';
+  heroPortrait: string;
   heroSprite: 'hero_f' | 'hero_a' | 'hero_god';
   color: string;
   unlockNote: string;
@@ -67,6 +71,7 @@ export interface MapDef {
   index: number;
   name: string;
   subtitle: string;
+  tileKey: string;
   reqRealm: number;
   floorPrimary: string;
   floorSecondary: string;
@@ -90,8 +95,8 @@ export interface EquipmentItem {
   atk: number;
   def: number;
   hp: number;
-  critRate: number; // 0..100
-  critDmg: number; // percentage bonus e.g. 25
+  critRate: number;
+  critDmg: number;
   speedBonus: number;
   specialText?: string;
   powerScore: number;
@@ -139,8 +144,8 @@ export interface ComputedStats {
   maxHp: number;
   atk: number;
   def: number;
-  critRate: number; // can exceed 100 for super crit
-  critDmg: number; // multiplier e.g. 1.75
+  critRate: number;
+  critDmg: number;
   moveSpeed: number;
   attackCooldown: number;
   pickupRadius: number;
