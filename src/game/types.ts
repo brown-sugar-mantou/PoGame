@@ -6,6 +6,8 @@ export type EquipSlot = 'weapon' | 'armor' | 'helm' | 'ring' | 'pet' | 'title';
 
 export type PerkPath = 'thunder' | 'sword' | 'blood' | 'greed';
 
+export type EliteAffix = 'swift' | 'armored' | 'thorns' | 'barrage';
+
 export type SpriteKind =
   | 'hero_f'
   | 'hero_a'
@@ -79,9 +81,13 @@ export interface MapDef {
   gridColor: string;
   enemyKinds: SpriteKind[];
   baseEnemyHp: number;
+  baseEnemyDef: number;
   baseEnemyAtk: number;
   baseExp: number;
   baseGold: number;
+  mapBossName: string;
+  mapBossSprite: SpriteKind;
+  mapBossPortrait: string;
   isAbyss?: boolean;
 }
 
@@ -168,6 +174,11 @@ export interface BossHudInfo {
   name: string;
   hp: number;
   maxHp: number;
+  shield: number;
+  maxShield: number;
+  phase: 1 | 2;
+  staggeredTimer: number;
+  currentCastName: string | null;
   isTribulation: boolean;
   portraitKey: string;
   realmName: string;
@@ -218,6 +229,12 @@ export interface HudSnapshot {
   hp: number;
   maxHp: number;
   shield: number;
+  qi: number;
+  maxQi: number;
+  meleeComboStep: number;
+  chargeRatio: number;
+  bulletTimeActive: boolean;
+  guaranteedSuperCrit: boolean;
   exp: number;
   expToNext: number;
   level: number;
@@ -231,6 +248,8 @@ export interface HudSnapshot {
   comboKills: number;
   faceSlaps: number;
   mapIndex: number;
+  waveNumber: number;
+  waveTimer: number;
   abyssFloor: number;
   abyssTimer: number;
   enemyCount: number;
@@ -246,6 +265,7 @@ export interface HudSnapshot {
   inventory: EquipmentItem[];
   devouredBosses: string[];
   activeBoss: BossHudInfo | null;
+  bossIntroBanner: { name: string; subtitle: string; portraitKey: string } | null;
   activeChallenge: ActiveChallenge | null;
   canBreakthrough: boolean;
   pendingPerkChoices: PerkDef[] | null;

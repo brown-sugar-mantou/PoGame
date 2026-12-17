@@ -1,4 +1,4 @@
-// Pure Web Audio API 8-bit chiptune SFX synthesizer (zero external audio file dependencies)
+// Pure Web Audio API 8-bit chiptune & heavy impact SFX synthesizer
 
 class ChiptuneAudio {
   private ctx: AudioContext | null = null;
@@ -10,7 +10,9 @@ class ChiptuneAudio {
     if (this.muted) return null;
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -36,10 +38,10 @@ class ChiptuneAudio {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     if (endFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(35, endFreq), now + duration);
     }
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -47,29 +49,63 @@ class ChiptuneAudio {
     osc.stop(now + duration + 0.02);
   }
 
-  /** Classic webnovel "Ding!" system notification chime */
   playDing() {
     this.tone(1318.5, 0.12, 'triangle', 0.14, 0);
     this.tone(1975.5, 0.28, 'sine', 0.12, 0.07);
     this.tone(2637.0, 0.22, 'triangle', 0.07, 0.11);
   }
 
-  playSlash() {
-    const now = performance.now();
-    if (now - this.lastSlashAt < 90) return;
-    this.lastSlashAt = now;
-    this.tone(540, 0.07, 'sawtooth', 0.045, 0, 180);
+  /** Heavy melee sword swing (pitched by combo step 1/2/3) */
+  playMeleeSlash(step: number) {
+    if (step === 3) {
+      this.tone(420, 0.16, 'sawtooth', 0.12, 0, 95);
+      this.tone(190, 0.18, 'square', 0.1, 0.02, 55);
+    } else if (step === 2) {
+      this.tone(520, 0.11, 'sawtooth', 0.09, 0, 150);
+    } else {
+      this.tone(620, 0.09, 'sawtooth', 0.08, 0, 200);
+    }
   }
 
-  playHit(isCrit: boolean) {
+  /** Charged Iaijutsu armor-break slash */
+  playChargeRelease() {
+    this.tone(880, 0.1, 'triangle', 0.11, 0, 1760);
+    this.tone(360, 0.22, 'sawtooth', 0.13, 0.04, 70);
+  }
+
+  /** Ranged flying sword shot */
+  playSlash() {
     const now = performance.now();
-    if (now - this.lastHitAt < 55) return;
+    if (now - this.lastSlashAt < 80) return;
+    this.lastSlashAt = now;
+    this.tone(740, 0.07, 'triangle', 0.05, 0, 320);
+  }
+
+  playHit(isCrit: boolean, heavy = false) {
+    const now = performance.now();
+    if (now - this.lastHitAt < 45) return;
     this.lastHitAt = now;
-    if (isCrit) {
+    if (heavy) {
+      this.tone(160, 0.12, 'square', 0.11, 0, 52);
+      this.tone(680, 0.08, 'sawtooth', 0.07, 0, 1240);
+    } else if (isCrit) {
       this.tone(720, 0.08, 'square', 0.065, 0, 1280);
     } else {
-      this.tone(240, 0.05, 'triangle', 0.045, 0, 110);
+      this.tone(240, 0.055, 'triangle', 0.05, 0, 110);
     }
+  }
+
+  /** Perfect dodge bullet-time trigger */
+  playPerfectDodge() {
+    this.tone(987.77, 0.1, 'sine', 0.13, 0, 1567.98);
+    this.tone(1567.98, 0.26, 'triangle', 0.11, 0.06, 523.25);
+  }
+
+  /** Boss shield shatter / stagger break */
+  playShieldBreak() {
+    this.tone(1046.5, 0.1, 'sawtooth', 0.13, 0, 220);
+    this.tone(783.99, 0.14, 'square', 0.11, 0.06, 140);
+    this.tone(1567.98, 0.28, 'triangle', 0.12, 0.12, 880);
   }
 
   playThunder() {
@@ -106,8 +142,8 @@ class ChiptuneAudio {
   }
 
   playBossWarn() {
-    this.tone(190, 0.2, 'sawtooth', 0.1, 0, 140);
-    this.tone(190, 0.22, 'sawtooth', 0.1, 0.26, 120);
+    this.tone(150, 0.28, 'sawtooth', 0.13, 0, 90);
+    this.tone(150, 0.32, 'sawtooth', 0.13, 0.32, 75);
   }
 }
 

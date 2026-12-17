@@ -237,8 +237,8 @@ export const SystemAwakenModal: React.FC<SystemAwakenModalProps> = ({
           </button>
         </div>
 
-        <div className="mt-3 text-center text-[11px] text-slate-400">
-          操作支援：WASD / 方向鍵走位、Space 瞬步、1/2/3 必殺技，並可一鍵切換【系統智能託管】爽快刷寶！
+        <div className="mt-3 text-center text-[11px] text-slate-300">
+          操控：WASD 走位｜<span className="text-amber-300 font-bold">左鍵 / J 近戰三連斬（長按蓄力破甲居合）</span>｜<span className="text-cyan-300 font-bold">右鍵 / K 遠程禦劍</span>｜Space 極限閃避子彈時間｜Q 切換系統託管
         </div>
       </div>
     </div>

@@ -41,7 +41,6 @@ export default function App() {
   const [cloudToast, setCloudToast] = useState<string | null>(null);
   const [lbStatus, setLbStatus] = useState<string | null>(null);
 
-  // Initialize game engine & canvas
   useEffect(() => {
     const engine = new PixelGameEngine((snapshot) => setHud(snapshot));
     engineRef.current = engine;
@@ -56,32 +55,39 @@ export default function App() {
         setOpenInventory((v) => !v);
         return;
       }
-      if (e.code === 'KeyK') {
+      if (e.code === 'KeyT') {
         setSystemModalTab((v) => (v ? null : 'system'));
         return;
       }
       engine.setKey(e.code, true);
     };
     const onKeyUp = (e: KeyboardEvent) => engine.setKey(e.code, false);
+    const onGlobalMouseUp = (e: MouseEvent) => engine.setMouseButton(e.button, false);
+    const onBlur = () => {
+      engine.setMouseButton(0, false);
+      engine.setMouseButton(2, false);
+    };
 
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('mouseup', onGlobalMouseUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('mouseup', onGlobalMouseUp);
+      window.removeEventListener('blur', onBlur);
       engine.detachCanvas();
     };
   }, []);
 
-  // Pause engine while full management modals are open
   useEffect(() => {
     const anyModal = openInventory || systemModalTab !== null || openLeaderboard;
     engineRef.current?.setPaused(anyModal);
   }, [openInventory, systemModalTab, openLeaderboard]);
 
-  // Firebase Auth listener + scoped leaderboard subscription (only when authenticated)
   useEffect(() => {
     let unsubLb: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, (u) => {
@@ -181,8 +187,17 @@ export default function App() {
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0B0F1A]">
-      {/* 60 FPS Pixel Arena Canvas */}
-      <canvas ref={canvasRef} className="block w-full h-full pixel-render" />
+      {/* 60 FPS Pixel Arena Canvas with Left-Click Melee & Right-Click Ranged Aiming */}
+      <canvas
+        ref={canvasRef}
+        onMouseMove={(e) => engineRef.current?.setPointerPosition(e.clientX, e.clientY)}
+        onMouseDown={(e) => {
+          engineRef.current?.setPointerPosition(e.clientX, e.clientY);
+          engineRef.current?.setMouseButton(e.button, true);
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+        className="block w-full h-full pixel-render cursor-crosshair"
+      />
 
       {/* Subtle Retro CRT Scanline Feel */}
       <div className="scanline-overlay fixed inset-0 z-10" />
@@ -215,11 +230,14 @@ export default function App() {
           savingCloud={savingCloud}
           onToggleAutoPilot={() => engineRef.current?.toggleAutoPilot()}
           onToggleMute={() => engineRef.current?.toggleMute()}
+          onMeleeTouch={(down) => engineRef.current?.triggerTouchMelee(down)}
+          onRangedTouch={(down) => engineRef.current?.triggerTouchRanged(down)}
           onDash={() => engineRef.current?.triggerDash()}
           onSkill1={() => engineRef.current?.triggerSkill1()}
           onSkill2={() => engineRef.current?.triggerSkill2()}
           onSkill3={() => engineRef.current?.triggerSkill3()}
           onMagnet={() => engineRef.current?.magnetizeAllDrops()}
+          onSummonMapBoss={() => engineRef.current?.summonMapBossNow()}
           onOpenInventory={() => setOpenInventory(true)}
           onOpenSystem={(tab) => setSystemModalTab(tab)}
           onOpenLeaderboard={() => setOpenLeaderboard(true)}
