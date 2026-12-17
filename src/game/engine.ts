@@ -6,6 +6,7 @@ import {
   RARITY_META,
   rarityRank,
 } from '../data/equipment';
+import { BOSS_CATALOG } from '../data/bosses';
 import { MAPS } from '../data/maps';
 import { PERK_PATH_META, rollPerkChoices } from '../data/perks';
 import { REALMS } from '../data/realms';
@@ -107,6 +108,8 @@ interface HazardZone {
   damage: number;
   color: string;
   label?: string;
+  pullStrength?: number;
+  leapEntityId?: number;
 }
 
 interface SlashArcEffect {
@@ -702,6 +705,23 @@ export class PixelGameEngine {
       kind: map.mapBossSprite,
       portraitKey: map.mapBossPortrait,
       realmIndex: map.reqRealm,
+      isTribulation: false,
+    });
+  }
+
+  public summonChallengeBoss(bossId: string) {
+    if (!this.started) return;
+    const entry = BOSS_CATALOG.find((b) => b.id === bossId);
+    if (!entry) return;
+    // Clear any previous boss & hazards so the duel starts clean
+    this.enemies = this.enemies.filter((e) => !e.isBoss);
+    this.hazards = [];
+    this.spawnGiantBoss({
+      name: `【諸天巨獸】${entry.name}`,
+      subtitle: `獨門絕學：${entry.signatures.join(' / ')} ｜ 二階段：${entry.phase2Skill}`,
+      kind: entry.sprite,
+      portraitKey: entry.portrait,
+      realmIndex: Math.max(this.realmIndex, entry.realmIndex),
       isTribulation: false,
     });
   }
@@ -1760,44 +1780,45 @@ export class PixelGameEngine {
         continue;
       }
 
-      // Boar Charge AI
-      if (e.kind === 'boar' && !e.isBoss) {
+      // Boar & Orc Boss Charge AI
+      if ((e.kind === 'boar' || e.kind === 'boss_orc') && (e.chargeDashTimer > 0 || e.chargeWindup > 0)) {
         if (e.chargeDashTimer > 0) {
           e.chargeDashTimer -= enemyDt;
-          e.vx = e.chargeDirX * 370;
-          e.vy = e.chargeDirY * 370;
+          const spd = e.isBoss ? 520 : 370;
+          e.vx = e.chargeDirX * spd;
+          e.vy = e.chargeDirY * spd;
         } else if (e.chargeWindup > 0) {
           e.chargeWindup -= enemyDt;
-          e.vx *= 0.8;
-          e.vy *= 0.8;
+          e.vx *= 0.78;
+          e.vy *= 0.78;
           if (e.chargeWindup <= 0) {
-            e.chargeDashTimer = 0.52;
+            e.chargeDashTimer = e.isBoss ? 0.62 : 0.52;
           }
+        }
+      } else if (e.kind === 'boar' && !e.isBoss) {
+        e.specialTimer -= enemyDt;
+        if (e.specialTimer <= 0 && dist < 320 && dist > 80) {
+          e.specialTimer = 4.5;
+          e.chargeWindup = 0.65;
+          e.chargeDirX = dx / dist;
+          e.chargeDirY = dy / dist;
+          this.hazards.push({
+            shape: 'line',
+            x: e.x,
+            y: e.y,
+            radius: 0,
+            angle: Math.atan2(dy, dx),
+            spread: 0,
+            length: 290,
+            width: 34,
+            timer: 0.65,
+            maxTimer: 0.65,
+            damage: Math.round(e.atk * 1.4),
+            color: '#F97316',
+          });
         } else {
-          e.specialTimer -= enemyDt;
-          if (e.specialTimer <= 0 && dist < 320 && dist > 80) {
-            e.specialTimer = 4.5;
-            e.chargeWindup = 0.65;
-            e.chargeDirX = dx / dist;
-            e.chargeDirY = dy / dist;
-            this.hazards.push({
-              shape: 'line',
-              x: e.x,
-              y: e.y,
-              radius: 0,
-              angle: Math.atan2(dy, dx),
-              spread: 0,
-              length: 290,
-              width: 34,
-              timer: 0.65,
-              maxTimer: 0.65,
-              damage: Math.round(e.atk * 1.4),
-              color: '#F97316',
-            });
-          } else {
-            e.vx += ((dx / dist) * e.speed - e.vx) * Math.min(1, enemyDt * 5);
-            e.vy += ((dy / dist) * e.speed - e.vy) * Math.min(1, enemyDt * 5);
-          }
+          e.vx += ((dx / dist) * e.speed - e.vx) * Math.min(1, enemyDt * 5);
+          e.vy += ((dy / dist) * e.speed - e.vy) * Math.min(1, enemyDt * 5);
         }
       } else if ((e.kind === 'goblin' || e.kind === 'necromancer') && !e.isBoss) {
         // Ranged kiting behavior: keep ~240px distance
@@ -1820,14 +1841,13 @@ export class PixelGameEngine {
         this.damagePlayer(e.atk, e);
       }
 
-      // Boss Multi-Phase 4-Move Rotation!
+      // Boss Multi-Phase Signature Rotation!
       if (e.isBoss) {
-        // Trigger Phase 2 Enrage at <= 50% HP!
         if (e.bossPhase === 1 && e.hp <= e.maxHp * 0.5) {
           e.bossPhase = 2;
           e.speed = Math.round(e.speed * 1.25);
           e.bossShield = e.bossMaxShield;
-          e.specialTimer = 1.2;
+          e.specialTimer = 1.1;
           this.screenShake = 18;
           sfx.playBossWarn();
           this.rings.push({
@@ -1841,7 +1861,7 @@ export class PixelGameEngine {
           });
           this.pushLog(
             '渡劫',
-            `🔥 【${e.name}】進入【二階段狂暴】！解鎖全圖天劫審判——請緊盯青色太極安全陣！`,
+            `🔥 【${e.name}】進入【二階段狂暴】！解鎖終極天劫審判——請緊盯青色太極安全陣！`,
             '#FF2E63'
           );
         }
@@ -1850,10 +1870,82 @@ export class PixelGameEngine {
         if (e.specialTimer <= 0) {
           this.executeBossSkill(e);
         }
-      } else if (e.kind === 'goblin' || e.kind === 'necromancer' || e.kind === 'bomber' || e.eliteAffix === 'barrage') {
+      } else if (
+        e.kind === 'slime' ||
+        e.kind === 'skeleton' ||
+        e.kind === 'disciple' ||
+        e.kind === 'goblin' ||
+        e.kind === 'necromancer' ||
+        e.kind === 'bomber' ||
+        e.eliteAffix === 'barrage'
+      ) {
         e.specialTimer -= enemyDt;
-        if (e.specialTimer <= 0 && dist < 440) {
-          if (e.kind === 'bomber') {
+        if (e.specialTimer <= 0 && dist < 420) {
+          if (e.kind === 'slime') {
+            // Slime: telegraphed jump-slam circle!
+            if (dist < 240) {
+              e.specialTimer = 3.6;
+              this.hazards.push({
+                shape: 'circle',
+                x: this.px,
+                y: this.py,
+                radius: 48,
+                angle: 0,
+                spread: 0,
+                length: 0,
+                width: 0,
+                timer: 0.78,
+                maxTimer: 0.78,
+                damage: Math.round(e.atk * 1.35),
+                color: '#2AF598',
+                leapEntityId: e.id,
+              });
+            }
+          } else if (e.kind === 'skeleton') {
+            // Skeleton Swordsman: close-range telegraphed crimson cleave cone!
+            if (dist < 155) {
+              e.specialTimer = 3.0;
+              this.hazards.push({
+                shape: 'cone',
+                x: e.x,
+                y: e.y,
+                radius: 135,
+                angle: Math.atan2(dy, dx),
+                spread: Math.PI * 0.65,
+                length: 0,
+                width: 0,
+                timer: 0.68,
+                maxTimer: 0.68,
+                damage: Math.round(e.atk * 1.45),
+                color: '#FB7185',
+              });
+            }
+          } else if (e.kind === 'disciple') {
+            // Arrogant Outer Disciple: sect sword wave + cheeky taunt!
+            e.specialTimer = 3.1;
+            const ang = Math.atan2(dy, dx);
+            this.projectiles.push({
+              x: e.x,
+              y: e.y,
+              vx: Math.cos(ang) * 280,
+              vy: Math.sin(ang) * 280,
+              radius: 9,
+              damage: Math.round(e.atk * 1.2),
+              shatter: 0,
+              isCrit: false,
+              isSuperCrit: false,
+              pierce: 1,
+              hitIds: new Set(),
+              life: 2.0,
+              color: '#38BDF8',
+              fromEnemy: true,
+              angle: ang,
+            });
+            if (Math.random() < 0.45) {
+              const taunts = ['「就這？廢柴！」', '「吃我宗門劍氣！」', '「別想逃！」'];
+              this.addFloatingText(e.x, e.y - 36, taunts[Math.floor(Math.random() * taunts.length)], '#38BDF8', 11);
+            }
+          } else if (e.kind === 'bomber') {
             e.specialTimer = 3.6;
             this.hazards.push({
               shape: 'circle',
@@ -1870,7 +1962,6 @@ export class PixelGameEngine {
               color: '#F97316',
             });
           } else if (e.kind === 'goblin' || e.eliteAffix === 'barrage') {
-            // 3-arrow fan volley!
             e.specialTimer = e.eliteAffix === 'barrage' ? 2.4 : 3.0;
             const baseAng = Math.atan2(dy, dx);
             for (let k = -1; k <= 1; k++) {
@@ -1986,13 +2077,33 @@ export class PixelGameEngine {
       }
     }
 
-    // 12. Update Boss & Enemy Telegraph Hazards (Circle / Cone / Line / SafeZone!)
+    // 12. Update Boss & Enemy Telegraph Hazards (Circle / Cone / Line / SafeZone / Gravity Pull / Leap Slam!)
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];
       h.timer -= enemyDt;
+
+      // Gravity Black Hole pull (Void Golem / Chaos God!)
+      if (h.pullStrength && h.pullStrength > 0 && this.dashTimer <= 0) {
+        const dx = h.x - this.px;
+        const dy = h.y - this.py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 14 && dist < 390) {
+          this.px += (dx / dist) * h.pullStrength * enemyDt;
+          this.py += (dy / dist) * h.pullStrength * enemyDt;
+        }
+      }
+
       if (h.timer <= 0) {
+        // Leap Slam (Slime & Slime King land right in the crater!)
+        if (h.leapEntityId) {
+          const leaper = this.enemies.find((en) => en.id === h.leapEntityId);
+          if (leaper) {
+            leaper.x = Math.max(-WORLD_HALF + leaper.radius, Math.min(WORLD_HALF - leaper.radius, h.x));
+            leaper.y = Math.max(-WORLD_HALF + leaper.radius, Math.min(WORLD_HALF - leaper.radius, h.y));
+          }
+        }
+
         if (h.shape === 'safezone') {
-          // Full-arena tribulation nuke unless player stands inside the cyan Taiji Safe Zone!
           const safe = Math.hypot(this.px - h.x, this.py - h.y) <= h.radius + 12;
           this.screenShake = 16;
           sfx.playThunder();
@@ -2086,6 +2197,69 @@ export class PixelGameEngine {
     }
   }
 
+  private spawnEnemyOrbRing(
+    x: number,
+    y: number,
+    count: number,
+    speed: number,
+    damage: number,
+    color: string,
+    spinOffset = 0
+  ) {
+    for (let i = 0; i < count; i++) {
+      const a = spinOffset + (Math.PI * 2 * i) / count;
+      this.projectiles.push({
+        x,
+        y,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        radius: 9,
+        damage,
+        shatter: 0,
+        isCrit: false,
+        isSuperCrit: false,
+        pierce: 1,
+        hitIds: new Set(),
+        life: 3.4,
+        color,
+        fromEnemy: true,
+        angle: a,
+      });
+    }
+  }
+
+  private spawnSafeZoneHazard(damage: number, label: string, duration = 2.3) {
+    const safeAng = Math.random() * Math.PI * 2;
+    const sx = Math.max(-WORLD_HALF + 180, Math.min(WORLD_HALF - 180, this.px + Math.cos(safeAng) * 200));
+    const sy = Math.max(-WORLD_HALF + 180, Math.min(WORLD_HALF - 180, this.py + Math.sin(safeAng) * 200));
+    this.hazards.push({
+      shape: 'safezone',
+      x: sx,
+      y: sy,
+      radius: 108,
+      angle: 0,
+      spread: 0,
+      length: 0,
+      width: 0,
+      timer: duration,
+      maxTimer: duration,
+      damage,
+      color: '#00F0FF',
+      label,
+    });
+  }
+
+  private spawnBossMinions(kind: SpriteKind, boss: EnemyEntity, count: number) {
+    if (this.enemies.length > 26) return;
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const mx = Math.max(-WORLD_HALF + 70, Math.min(WORLD_HALF - 70, boss.x + Math.cos(a) * 140));
+      const my = Math.max(-WORLD_HALF + 70, Math.min(WORLD_HALF - 70, boss.y + Math.sin(a) * 140));
+      this.spawnEnemy(false, { forcedKind: kind, forcedX: mx, forcedY: my });
+    }
+  }
+
+  /** All 9 Half-Screen Bosses feature their own completely distinct signature kits! */
   private executeBossSkill(boss: EnemyEntity) {
     const dx = this.px - boss.x;
     const dy = this.py - boss.y;
@@ -2093,97 +2267,544 @@ export class PixelGameEngine {
     const p2 = boss.bossPhase === 2;
     const pattern = boss.bossPatternIdx % (p2 ? 4 : 3);
     boss.bossPatternIdx += 1;
-    boss.specialTimer = p2 ? 2.5 : 3.3;
+    boss.specialTimer = p2 ? 2.4 : 3.2;
 
-    if (pattern === 0) {
-      // Move 1: Giant 135° Cone Smash
-      boss.currentCastName = '【巨獸扇形重劈】';
-      boss.castDisplayTimer = 1.4;
-      this.hazards.push({
-        shape: 'cone',
-        x: boss.x,
-        y: boss.y,
-        radius: 310,
-        angle: angToPlayer,
-        spread: Math.PI * 0.78,
-        length: 0,
-        width: 0,
-        timer: p2 ? 0.95 : 1.18,
-        maxTimer: p2 ? 0.95 : 1.18,
-        damage: Math.round(boss.atk * 1.75),
-        color: '#FF2E63',
-        label: '扇形重劈!',
-      });
-      sfx.playBossWarn();
-    } else if (pattern === 1) {
-      // Move 2: Piercing Laser / Charge Lane
-      boss.currentCastName = '【滅道直線衝擊】';
-      boss.castDisplayTimer = 1.4;
-      this.hazards.push({
-        shape: 'line',
-        x: boss.x,
-        y: boss.y,
-        radius: 0,
-        angle: angToPlayer,
-        spread: 0,
-        length: 680,
-        width: 96,
-        timer: p2 ? 0.85 : 1.05,
-        maxTimer: p2 ? 0.85 : 1.05,
-        damage: Math.round(boss.atk * 1.9),
-        color: '#FF2E63',
-        label: '直線滅殺!',
-      });
-      sfx.playThunder();
-    } else if (pattern === 2) {
-      // Move 3: 12-Way Spiral Bullet Hell
-      boss.currentCastName = '【諸天螺旋彈幕】';
-      boss.castDisplayTimer = 1.6;
-      const orbCount = p2 ? 16 : 12;
-      const baseSpin = performance.now() * 0.002;
-      for (let i = 0; i < orbCount; i++) {
-        const a = baseSpin + (Math.PI * 2 * i) / orbCount;
-        this.projectiles.push({
+    const cast = (title: string, dur = 1.6) => {
+      boss.currentCastName = title;
+      boss.castDisplayTimer = dur;
+    };
+
+    // 1. 狂暴靈氣史萊姆王
+    if (boss.kind === 'boss_slime') {
+      if (pattern === 0) {
+        cast('【巨王裂地彈跳】');
+        this.hazards.push({
+          shape: 'circle',
+          x: this.px,
+          y: this.py,
+          radius: 195,
+          angle: 0,
+          spread: 0,
+          length: 0,
+          width: 0,
+          timer: p2 ? 0.95 : 1.2,
+          maxTimer: p2 ? 0.95 : 1.2,
+          damage: Math.round(boss.atk * 1.8),
+          color: '#2AF598',
+          leapEntityId: boss.id,
+        });
+        sfx.playBossWarn();
+      } else if (pattern === 1) {
+        cast('【五連靈泥毒雨】');
+        for (let i = 0; i < (p2 ? 6 : 5); i++) {
+          const a = (Math.PI * 2 * i) / 5 + Math.random() * 0.3;
+          const r = i === 0 ? 0 : 120 + Math.random() * 80;
+          this.hazards.push({
+            shape: 'circle',
+            x: this.px + Math.cos(a) * r,
+            y: this.py + Math.sin(a) * r,
+            radius: 68,
+            angle: 0,
+            spread: 0,
+            length: 0,
+            width: 0,
+            timer: 0.95 + i * 0.12,
+            maxTimer: 0.95 + i * 0.12,
+            damage: Math.round(boss.atk * 1.35),
+            color: '#2AF598',
+          });
+        }
+        sfx.playSlash();
+      } else if (pattern === 2) {
+        cast('【分裂王潮】');
+        this.spawnBossMinions('slime', boss, p2 ? 4 : 3);
+        this.spawnEnemyOrbRing(boss.x, boss.y, 10, 200, Math.round(boss.atk * 1.05), '#2AF598');
+        sfx.playThunder();
+      } else {
+        cast('【萬泥吞天・太極安全陣！】', 2.4);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.3), '萬泥吞天', 2.3);
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 2. 貪婪妖市金甲妖王
+    if (boss.kind === 'boss_goblin') {
+      if (pattern === 0) {
+        cast('【六連金幣爆破雨】');
+        for (let i = 0; i < 6; i++) {
+          this.hazards.push({
+            shape: 'circle',
+            x: this.px + (Math.random() - 0.5) * 260,
+            y: this.py + (Math.random() - 0.5) * 260,
+            radius: 64,
+            angle: 0,
+            spread: 0,
+            length: 0,
+            width: 0,
+            timer: 0.9 + i * 0.1,
+            maxTimer: 0.9 + i * 0.1,
+            damage: Math.round(boss.atk * 1.45),
+            color: '#FFD700',
+          });
+        }
+        sfx.playLoot(true);
+      } else if (pattern === 1) {
+        cast('【召喚妖市炸彈小隊】');
+        this.spawnBossMinions('bomber', boss, p2 ? 3 : 2);
+        for (let k = -3; k <= 3; k++) {
+          const a = angToPlayer + k * 0.16;
+          this.projectiles.push({
+            x: boss.x,
+            y: boss.y,
+            vx: Math.cos(a) * 260,
+            vy: Math.sin(a) * 260,
+            radius: 9,
+            damage: Math.round(boss.atk * 1.1),
+            shatter: 0,
+            isCrit: false,
+            isSuperCrit: false,
+            pierce: 1,
+            hitIds: new Set(),
+            life: 2.8,
+            color: '#FFD700',
+            fromEnemy: true,
+            angle: a,
+          });
+        }
+        sfx.playSlash();
+      } else if (pattern === 2) {
+        cast('【貪婪金柱掃射】');
+        this.hazards.push({
+          shape: 'line',
           x: boss.x,
           y: boss.y,
-          vx: Math.cos(a) * (p2 ? 250 : 205),
-          vy: Math.sin(a) * (p2 ? 250 : 205),
-          radius: 9,
-          damage: Math.round(boss.atk * 1.15),
-          shatter: 0,
-          isCrit: false,
-          isSuperCrit: false,
-          pierce: 1,
-          hitIds: new Set(),
-          life: 3.4,
-          color: p2 ? '#FF2E63' : '#C084FC',
-          fromEnemy: true,
-          angle: a,
+          radius: 0,
+          angle: angToPlayer,
+          spread: 0,
+          length: 700,
+          width: 112,
+          timer: p2 ? 0.85 : 1.05,
+          maxTimer: p2 ? 0.85 : 1.05,
+          damage: Math.round(boss.atk * 1.9),
+          color: '#FFD700',
+        });
+        sfx.playThunder();
+      } else {
+        cast('【黃金天劫・安全陣審判！】', 2.4);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.3), '黃金天劫', 2.25);
+        this.spawnEnemyOrbRing(boss.x, boss.y, 12, 220, Math.round(boss.atk * 1.1), '#FFD700');
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 3. 血斧獸人酋長
+    if (boss.kind === 'boss_orc') {
+      if (pattern === 0) {
+        cast('【狂暴實戰衝鋒】');
+        const dist = Math.hypot(dx, dy) || 1;
+        boss.chargeWindup = p2 ? 0.65 : 0.82;
+        boss.chargeDirX = dx / dist;
+        boss.chargeDirY = dy / dist;
+        this.hazards.push({
+          shape: 'line',
+          x: boss.x,
+          y: boss.y,
+          radius: 0,
+          angle: angToPlayer,
+          spread: 0,
+          length: 620,
+          width: 105,
+          timer: boss.chargeWindup,
+          maxTimer: boss.chargeWindup,
+          damage: Math.round(boss.atk * 1.85),
+          color: '#FB923C',
+        });
+        sfx.playBossWarn();
+      } else if (pattern === 1) {
+        cast('【175° 血斧巨劈】');
+        this.hazards.push({
+          shape: 'cone',
+          x: boss.x,
+          y: boss.y,
+          radius: 340,
+          angle: angToPlayer,
+          spread: Math.PI * 0.96,
+          length: 0,
+          width: 0,
+          timer: p2 ? 0.9 : 1.12,
+          maxTimer: p2 ? 0.9 : 1.12,
+          damage: Math.round(boss.atk * 1.9),
+          color: '#FF2E63',
+        });
+        sfx.playMeleeSlash(3);
+      } else if (pattern === 2) {
+        cast('【三環裂地震波】');
+        [140, 240, 340].forEach((rad, idx) => {
+          this.hazards.push({
+            shape: 'circle',
+            x: boss.x,
+            y: boss.y,
+            radius: rad,
+            angle: 0,
+            spread: 0,
+            length: 0,
+            width: 0,
+            timer: 0.8 + idx * 0.32,
+            maxTimer: 0.8 + idx * 0.32,
+            damage: Math.round(boss.atk * 1.4),
+            color: '#FB923C',
+          });
+        });
+        sfx.playThunder();
+      } else {
+        cast('【戰神血怒・安全陣審判！】', 2.4);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.4), '戰神血怒', 2.2);
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 4. 暗影鎮墓骨龍
+    if (boss.kind === 'boss_dragon') {
+      if (pattern === 0) {
+        cast('【雙道冥焰死光】');
+        [-0.28, 0.28].forEach((off) => {
+          this.hazards.push({
+            shape: 'line',
+            x: boss.x,
+            y: boss.y,
+            radius: 0,
+            angle: angToPlayer + off,
+            spread: 0,
+            length: 720,
+            width: 84,
+            timer: p2 ? 0.85 : 1.05,
+            maxTimer: p2 ? 0.85 : 1.05,
+            damage: Math.round(boss.atk * 1.85),
+            color: '#C084FC',
+          });
+        });
+        sfx.playThunder();
+      } else if (pattern === 1) {
+        cast('【亡靈骸骨軍團】');
+        this.spawnBossMinions('skeleton', boss, 3);
+        if (p2) this.spawnBossMinions('necromancer', boss, 1);
+        sfx.playBossWarn();
+      } else if (pattern === 2) {
+        cast('【16 連魂火螺旋】');
+        const spin = performance.now() * 0.002;
+        this.spawnEnemyOrbRing(boss.x, boss.y, p2 ? 20 : 16, 220, Math.round(boss.atk * 1.15), '#C084FC', spin);
+        sfx.playSlash();
+      } else {
+        cast('【幽冥龍嘯・太極安全陣！】', 2.4);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.4), '幽冥龍嘯', 2.25);
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 5. 勢利執法大長老
+    if (boss.kind === 'boss_elder') {
+      if (pattern === 0) {
+        cast('【宗門八卦禁錮陣】');
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI * 2 * i) / 6;
+          this.hazards.push({
+            shape: 'circle',
+            x: this.px + Math.cos(a) * 145,
+            y: this.py + Math.sin(a) * 145,
+            radius: 66,
+            angle: 0,
+            spread: 0,
+            length: 0,
+            width: 0,
+            timer: p2 ? 0.95 : 1.18,
+            maxTimer: p2 ? 0.95 : 1.18,
+            damage: Math.round(boss.atk * 1.55),
+            color: '#F472B6',
+          });
+        }
+        sfx.playThunder();
+      } else if (pattern === 1) {
+        cast('【四連追蹤天雷】');
+        for (let i = 0; i < 4; i++) {
+          this.hazards.push({
+            shape: 'circle',
+            x: this.px + (i - 1.5) * 65,
+            y: this.py + ((i % 2 === 0 ? 1 : -1) * 45),
+            radius: 74,
+            angle: 0,
+            spread: 0,
+            length: 0,
+            width: 0,
+            timer: 0.8 + i * 0.22,
+            maxTimer: 0.8 + i * 0.22,
+            damage: Math.round(boss.atk * 1.5),
+            color: '#00F0FF',
+          });
+        }
+        sfx.playThunder();
+      } else if (pattern === 2) {
+        cast('【威壓扇形巨掌】');
+        this.hazards.push({
+          shape: 'cone',
+          x: boss.x,
+          y: boss.y,
+          radius: 320,
+          angle: angToPlayer,
+          spread: Math.PI * 0.85,
+          length: 0,
+          width: 0,
+          timer: p2 ? 0.88 : 1.1,
+          maxTimer: p2 ? 0.88 : 1.1,
+          damage: Math.round(boss.atk * 1.8),
+          color: '#F472B6',
+        });
+        sfx.playBossWarn();
+      } else {
+        cast('【宗法極刑・安全陣審判！】', 2.4);
+        this.spawnBossMinions('enforcer', boss, 2);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.4), '宗法極刑', 2.2);
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 6. 天驕大師兄・傲天
+    if (boss.kind === 'boss_aotian') {
+      if (pattern === 0) {
+        cast('【瞬步背刺・極影斬！】');
+        // Teleport right behind player!
+        const behindX = Math.max(-WORLD_HALF + 140, Math.min(WORLD_HALF - 140, this.px - this.pFacingX * 135));
+        const behindY = Math.max(-WORLD_HALF + 140, Math.min(WORLD_HALF - 140, this.py - this.pFacingY * 135));
+        boss.x = behindX;
+        boss.y = behindY;
+        this.addFloatingText(boss.x, boss.y - 110, '「廢柴，看身後！」', '#FF2E63', 16);
+        const backAng = Math.atan2(this.py - boss.y, this.px - boss.x);
+        this.hazards.push({
+          shape: 'cone',
+          x: boss.x,
+          y: boss.y,
+          radius: 280,
+          angle: backAng,
+          spread: Math.PI * 0.8,
+          length: 0,
+          width: 0,
+          timer: p2 ? 0.78 : 0.94,
+          maxTimer: p2 ? 0.78 : 0.94,
+          damage: Math.round(boss.atk * 1.95),
+          color: '#FF2E63',
+        });
+        sfx.playDash();
+      } else if (pattern === 1) {
+        cast('【萬劍歸宗對轟】');
+        this.spawnEnemyOrbRing(boss.x, boss.y, p2 ? 18 : 14, 275, Math.round(boss.atk * 1.15), '#FFD700', angToPlayer);
+        sfx.playMeleeSlash(3);
+      } else if (pattern === 2) {
+        cast('【破天十字劍氣】');
+        const base = p2 ? Math.PI / 4 : 0;
+        for (let i = 0; i < 4; i++) {
+          this.hazards.push({
+            shape: 'line',
+            x: boss.x,
+            y: boss.y,
+            radius: 0,
+            angle: base + (Math.PI / 2) * i,
+            spread: 0,
+            length: 700,
+            width: 78,
+            timer: p2 ? 0.85 : 1.05,
+            maxTimer: p2 ? 0.85 : 1.05,
+            damage: Math.round(boss.atk * 1.8),
+            color: '#FFD700',
+          });
+        }
+        sfx.playThunder();
+      } else {
+        cast('【天驕領域・安全陣絕殺！】', 2.4);
+        this.spawnBossMinions('disciple', boss, 3);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.5), '天驕領域', 2.15);
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 7. 虛空滅世魔像
+    if (boss.kind === 'boss_golem') {
+      if (pattern === 0) {
+        cast('【虛空黑洞引力吸人！】', 1.8);
+        this.hazards.push({
+          shape: 'circle',
+          x: boss.x,
+          y: boss.y,
+          radius: 175,
+          angle: 0,
+          spread: 0,
+          length: 0,
+          width: 0,
+          timer: p2 ? 1.25 : 1.5,
+          maxTimer: p2 ? 1.25 : 1.5,
+          damage: Math.round(boss.atk * 2.0),
+          color: '#A855F7',
+          pullStrength: p2 ? 175 : 135,
+          label: '引力黑洞!',
+        });
+        sfx.playBossWarn();
+      } else if (pattern === 1) {
+        cast('【七連虛空隕石雨】');
+        for (let i = 0; i < 7; i++) {
+          this.hazards.push({
+            shape: 'circle',
+            x: this.px + (Math.random() - 0.5) * 320,
+            y: this.py + (Math.random() - 0.5) * 320,
+            radius: 76,
+            angle: 0,
+            spread: 0,
+            length: 0,
+            width: 0,
+            timer: 0.9 + i * 0.11,
+            maxTimer: 0.9 + i * 0.11,
+            damage: Math.round(boss.atk * 1.55),
+            color: '#A855F7',
+          });
+        }
+        sfx.playThunder();
+      } else if (pattern === 2) {
+        cast('【20 連重力彈幕】');
+        this.spawnEnemyOrbRing(boss.x, boss.y, 20, 185, Math.round(boss.atk * 1.15), '#A855F7', performance.now() * 0.002);
+        sfx.playSlash();
+      } else {
+        cast('【虛空坍縮・安全陣審判！】', 2.4);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.5), '虛空坍縮', 2.15);
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 8. 天道裁決化身
+    if (boss.kind === 'boss_thunder') {
+      if (pattern === 0) {
+        cast('【九宮格天雷棋盤】');
+        const step = 155;
+        for (let r = -1; r <= 1; r++) {
+          for (let c = -1; c <= 1; c++) {
+            if ((r + c) % 2 !== 0 && !p2) continue; // checkerboard safe tiles!
+            if (r === 0 && c === 0) continue; // leave center escape
+            this.hazards.push({
+              shape: 'circle',
+              x: this.px + c * step,
+              y: this.py + r * step,
+              radius: 68,
+              angle: 0,
+              spread: 0,
+              length: 0,
+              width: 0,
+              timer: p2 ? 0.92 : 1.12,
+              maxTimer: p2 ? 0.92 : 1.12,
+              damage: Math.round(boss.atk * 1.65),
+              color: '#00F0FF',
+            });
+          }
+        }
+        sfx.playThunder();
+      } else if (pattern === 1) {
+        cast('【三叉雷罰射線】');
+        [-0.36, 0, 0.36].forEach((off) => {
+          this.hazards.push({
+            shape: 'line',
+            x: boss.x,
+            y: boss.y,
+            radius: 0,
+            angle: angToPlayer + off,
+            spread: 0,
+            length: 720,
+            width: 78,
+            timer: p2 ? 0.82 : 1.02,
+            maxTimer: p2 ? 0.82 : 1.02,
+            damage: Math.round(boss.atk * 1.85),
+            color: '#00F0FF',
+          });
+        });
+        sfx.playThunder();
+      } else if (pattern === 2) {
+        cast('【18 連電球風暴】');
+        this.spawnEnemyOrbRing(boss.x, boss.y, 18, 255, Math.round(boss.atk * 1.15), '#00F0FF', performance.now() * 0.003);
+        sfx.playSlash();
+      } else {
+        cast('【天道滅世・太極安全陣！】', 2.4);
+        this.spawnSafeZoneHazard(Math.round(boss.atk * 2.6), '天道滅世', 2.1);
+        sfx.playBossWarn();
+      }
+      return;
+    }
+
+    // 9. 混沌原初古神 (Final Boss — Combines Cross Lasers, Counter-Spinning Bullet Hell, Black Hole & Fast Judgment!)
+    if (pattern === 0) {
+      cast('【四向十字滅世雷射】');
+      const offset = (boss.bossPatternIdx % 2) * (Math.PI / 4);
+      for (let i = 0; i < 4; i++) {
+        this.hazards.push({
+          shape: 'line',
+          x: boss.x,
+          y: boss.y,
+          radius: 0,
+          angle: offset + (Math.PI / 2) * i,
+          spread: 0,
+          length: 760,
+          width: 86,
+          timer: p2 ? 0.82 : 1.0,
+          maxTimer: p2 ? 0.82 : 1.0,
+          damage: Math.round(boss.atk * 2.0),
+          color: '#FF2E63',
         });
       }
+      sfx.playThunder();
+    } else if (pattern === 1) {
+      cast('【雙向旋轉混沌彈幕】');
+      const spin = performance.now() * 0.002;
+      this.spawnEnemyOrbRing(boss.x, boss.y, 16, 240, Math.round(boss.atk * 1.15), '#FF2E63', spin);
+      this.spawnEnemyOrbRing(boss.x, boss.y, 12, 175, Math.round(boss.atk * 1.15), '#FFD700', -spin);
       sfx.playSlash();
-    } else {
-      // Move 4 (Phase 2 Only): Safe Taiji Zone Heaven Tribulation!
-      boss.currentCastName = '【天劫審判・速入青色安全陣！】';
-      boss.castDisplayTimer = 2.5;
-      const safeAng = Math.random() * Math.PI * 2;
-      const sx = Math.max(-WORLD_HALF + 180, Math.min(WORLD_HALF - 180, this.px + Math.cos(safeAng) * 195));
-      const sy = Math.max(-WORLD_HALF + 180, Math.min(WORLD_HALF - 180, this.py + Math.sin(safeAng) * 195));
+    } else if (pattern === 2) {
+      cast('【原初黑洞隕滅】');
       this.hazards.push({
-        shape: 'safezone',
-        x: sx,
-        y: sy,
-        radius: 108,
+        shape: 'circle',
+        x: boss.x,
+        y: boss.y,
+        radius: 190,
         angle: 0,
         spread: 0,
         length: 0,
         width: 0,
-        timer: 2.35,
-        maxTimer: 2.35,
-        damage: Math.round(boss.atk * 2.4),
-        color: '#00F0FF',
-        label: '太極安全陣',
+        timer: 1.35,
+        maxTimer: 1.35,
+        damage: Math.round(boss.atk * 2.1),
+        color: '#FF2E63',
+        pullStrength: 165,
+        label: '原初吞噬!',
       });
+      for (let i = 0; i < 4; i++) {
+        this.hazards.push({
+          shape: 'circle',
+          x: this.px + (Math.random() - 0.5) * 280,
+          y: this.py + (Math.random() - 0.5) * 280,
+          radius: 75,
+          angle: 0,
+          spread: 0,
+          length: 0,
+          width: 0,
+          timer: 1.0 + i * 0.14,
+          maxTimer: 1.0 + i * 0.14,
+          damage: Math.round(boss.atk * 1.6),
+          color: '#A855F7',
+        });
+      }
+      sfx.playBossWarn();
+    } else {
+      cast('【混沌終焉・高速安全陣！】', 2.2);
+      this.spawnSafeZoneHazard(Math.round(boss.atk * 2.7), '混沌終焉', 2.0);
       sfx.playBossWarn();
     }
   }
@@ -2854,18 +3475,25 @@ export class PixelGameEngine {
     }
   }
 
-  private spawnEnemy(isElite: boolean) {
+  private spawnEnemy(
+    isElite: boolean,
+    override?: { forcedKind?: SpriteKind; forcedX?: number; forcedY?: number }
+  ) {
     const map = MAPS[this.mapIndex] ?? MAPS[0];
     const waveMult = 1 + (this.waveNumber - 1) * 0.24;
     const abyssScale = map.isAbyss ? Math.pow(1.26, this.abyssFloor - 1) : 1;
-    // Gentle player-level scaling so mobs stay engaging (3-5 hits) without nullifying gear upgrades
     const levelPressure = 1 + Math.min(2.2, (this.level - 1) * 0.08);
-    const kind = map.enemyKinds[Math.floor(Math.random() * map.enemyKinds.length)];
+    const kind =
+      override?.forcedKind ?? map.enemyKinds[Math.floor(Math.random() * map.enemyKinds.length)];
 
     const angle = Math.random() * Math.PI * 2;
     const dist = 380 + Math.random() * 200;
-    const x = Math.max(-WORLD_HALF + 60, Math.min(WORLD_HALF - 60, this.px + Math.cos(angle) * dist));
-    const y = Math.max(-WORLD_HALF + 60, Math.min(WORLD_HALF - 60, this.py + Math.sin(angle) * dist));
+    const x =
+      override?.forcedX ??
+      Math.max(-WORLD_HALF + 60, Math.min(WORLD_HALF - 60, this.px + Math.cos(angle) * dist));
+    const y =
+      override?.forcedY ??
+      Math.max(-WORLD_HALF + 60, Math.min(WORLD_HALF - 60, this.py + Math.sin(angle) * dist));
 
     const isTank = kind === 'puppet' || kind === 'enforcer';
     const affixes: EliteAffix[] = ['swift', 'armored', 'thorns', 'barrage'];
@@ -3110,6 +3738,15 @@ export class PixelGameEngine {
         ctx.textAlign = 'center';
         ctx.fillText(`★ 太極安全陣 (${h.timer.toFixed(1)}s) ★`, h.x, h.y - h.radius - 10);
       } else if (h.shape === 'circle') {
+        if (h.pullStrength) {
+          ctx.strokeStyle = 'rgba(168, 85, 247, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, 350 * (1 - progress * 0.45), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
         ctx.fillStyle = 'rgba(255, 46, 99, 0.18)';
         ctx.beginPath();
         ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);

@@ -219,17 +219,15 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 
           {/* Right Quick Action Toolbar */}
           <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-            {!hud.activeBoss && (
-              <button
-                type="button"
-                onClick={onSummonMapBoss}
-                className="pixel-btn pixel-btn-red px-2.5 py-1.5 text-xs font-bold text-rose-100 flex items-center gap-1 cursor-pointer"
-                title="立刻召喚目前地圖的半屏巨獸 BOSS 挑戰！"
-              >
-                <Skull className="w-4 h-4 text-amber-300" />
-                <span>召喚半屏 BOSS</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onSummonMapBoss}
+              className="pixel-btn pixel-btn-red px-2.5 py-1.5 text-xs font-bold text-rose-100 flex items-center gap-1 cursor-pointer"
+              title="打開諸天 9 大半屏 BOSS 挑戰廳，自由點選單挑！"
+            >
+              <Skull className="w-4 h-4 text-amber-300" />
+              <span>9 大 BOSS 廳</span>
+            </button>
 
             <button
               type="button"

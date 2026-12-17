@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
-import { ArrowUpCircle, Compass, Crown, Flame, X, Zap } from 'lucide-react';
+import { ArrowUpCircle, Compass, Crown, Flame, Skull, X, Zap } from 'lucide-react';
+import { BOSS_CATALOG } from '../data/bosses';
 import { MAPS } from '../data/maps';
 import { REALMS } from '../data/realms';
 import { getSystemUpgradeCost, SYSTEM_MAP } from '../data/systems';
 import type { HudSnapshot } from '../game/types';
 import { PixelPortrait, PixelSystemIcon } from './PixelAsset';
 
+export type SystemModalTab = 'system' | 'realm' | 'map' | 'boss';
+
 interface SystemAndMapModalProps {
   hud: HudSnapshot;
-  initialTab?: 'system' | 'realm' | 'map';
+  initialTab?: SystemModalTab;
   onClose: () => void;
   onUpgradeSystem: () => void;
   onSummonTribulation: () => void;
   onSelectMap: (idx: number) => void;
+  onSummonChallengeBoss: (bossId: string) => void;
 }
 
 export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
@@ -22,18 +26,19 @@ export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
   onUpgradeSystem,
   onSummonTribulation,
   onSelectMap,
+  onSummonChallengeBoss,
 }) => {
-  const [tab, setTab] = useState<'system' | 'realm' | 'map'>(initialTab);
+  const [tab, setTab] = useState<SystemModalTab>(initialTab);
   const sys = SYSTEM_MAP[hud.systemId];
   const upgradeCost = getSystemUpgradeCost(hud.systemLevel);
   const nextRealm = REALMS[hud.realmIndex + 1];
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center p-3 bg-black/75">
-      <div className="w-full max-w-3xl max-h-[88vh] pixel-panel flex flex-col overflow-hidden">
-        {/* Header & Tabs */}
+      <div className="w-full max-w-4xl max-h-[88vh] pixel-panel flex flex-col overflow-hidden">
+        {/* Header & 4 Tabs */}
         <div className="p-4 border-b border-cyan-400/30 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setTab('system')}
@@ -63,6 +68,16 @@ export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
             >
               <Compass className="w-3.5 h-3.5" />
               <span>秘境傳送</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('boss')}
+              className={`pixel-btn px-3 py-1.5 text-xs flex items-center gap-1 cursor-pointer ${
+                tab === 'boss' ? 'border-rose-400 text-rose-200' : 'text-rose-300'
+              }`}
+            >
+              <Skull className="w-3.5 h-3.5" />
+              <span>9 大 BOSS 挑戰廳</span>
             </button>
           </div>
           <button
@@ -292,6 +307,63 @@ export const SystemAndMapModal: React.FC<SystemAndMapModalProps> = ({
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {tab === 'boss' && (
+            <div className="space-y-3">
+              <div className="p-2.5 bg-rose-950/40 border border-rose-500/50 text-xs text-rose-200">
+                ⚡ <b>諸天半屏 BOSS 挑戰廳</b>：9 大巨獸各自擁有專屬 4 招連段、金色護盾破防（破盾傷害 ×2.2）與半血二階段狂暴！點擊任一巨獸即可立即召喚單挑並爆出高階神裝！
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {BOSS_CATALOG.map((b, i) => (
+                  <div
+                    key={b.id}
+                    className="p-3 bg-[#0c1324] border border-slate-700/90 hover:border-rose-400/70 flex items-center justify-between gap-3 transition"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <PixelPortrait
+                        assetKey={b.portrait}
+                        alt={b.name}
+                        size={58}
+                        className="border-rose-400/80"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold flex items-center gap-1.5">
+                          <span className="text-slate-400">#{i + 1}</span>
+                          <span style={{ color: b.accent }} className="truncate">
+                            {b.name}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">{b.title}</div>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {b.signatures.map((sig) => (
+                            <span
+                              key={sig}
+                              className="text-[10px] px-1.5 py-0.5 bg-slate-900 border border-slate-700 text-slate-200"
+                            >
+                              {sig}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="text-[10px] text-rose-300 mt-1">
+                          🔥 二階段：{b.phase2Skill}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSummonChallengeBoss(b.id);
+                        onClose();
+                      }}
+                      className="pixel-btn pixel-btn-red shrink-0 px-3 py-2 text-xs font-bold text-rose-100 cursor-pointer"
+                    >
+                      單挑！
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

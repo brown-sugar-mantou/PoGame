@@ -31,7 +31,7 @@ export default function App() {
   const [authFallbackUrl, setAuthFallbackUrl] = useState<string | null>(null);
 
   const [openInventory, setOpenInventory] = useState(false);
-  const [systemModalTab, setSystemModalTab] = useState<'system' | 'realm' | 'map' | null>(null);
+  const [systemModalTab, setSystemModalTab] = useState<'system' | 'realm' | 'map' | 'boss' | null>(null);
   const [openLeaderboard, setOpenLeaderboard] = useState(false);
 
   const [lbSort, setLbSort] = useState<'combatPower' | 'abyssFloor'>('combatPower');
@@ -237,7 +237,7 @@ export default function App() {
           onSkill2={() => engineRef.current?.triggerSkill2()}
           onSkill3={() => engineRef.current?.triggerSkill3()}
           onMagnet={() => engineRef.current?.magnetizeAllDrops()}
-          onSummonMapBoss={() => engineRef.current?.summonMapBossNow()}
+          onSummonMapBoss={() => setSystemModalTab('boss')}
           onOpenInventory={() => setOpenInventory(true)}
           onOpenSystem={(tab) => setSystemModalTab(tab)}
           onOpenLeaderboard={() => setOpenLeaderboard(true)}
@@ -278,7 +278,7 @@ export default function App() {
         />
       )}
 
-      {/* System Upgrade, Realms & Maps Modal */}
+      {/* System Upgrade, Realms, Maps & 9-Boss Challenge Hall Modal */}
       {hud?.started && systemModalTab && (
         <SystemAndMapModal
           hud={hud}
@@ -287,6 +287,7 @@ export default function App() {
           onUpgradeSystem={() => engineRef.current?.upgradeSystem()}
           onSummonTribulation={() => engineRef.current?.summonTribulationBoss()}
           onSelectMap={(idx) => engineRef.current?.selectMap(idx)}
+          onSummonChallengeBoss={(bossId) => engineRef.current?.summonChallengeBoss(bossId)}
         />
       )}
 
