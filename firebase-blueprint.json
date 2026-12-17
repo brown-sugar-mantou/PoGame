@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Persistent cultivation progress, awakened random system, stats, perks, and equipment for an authenticated player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns this save.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player cultivator display name.",
+          "maxLength": 40
+        },
+        "systemId": {
+          "type": "string",
+          "description": "Awakened random system ID.",
+          "maxLength": 32
+        },
+        "systemLevel": {
+          "type": "integer",
+          "description": "Current random system level (1 to 10)."
+        },
+        "realmIndex": {
+          "type": "integer",
+          "description": "Current cultivation realm index (0 to 9)."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current character level."
+        },
+        "exp": {
+          "type": "integer",
+          "description": "Current experience points."
+        },
+        "gold": {
+          "type": "integer",
+          "description": "Accumulated spirit gold coins."
+        },
+        "counterPoints": {
+          "type": "integer",
+          "description": "Counterattack points used for system upgrades and rerolls."
+        },
+        "enhanceStones": {
+          "type": "integer",
+          "description": "Enhancement stones obtained from salvaging gear."
+        },
+        "totalKills": {
+          "type": "integer",
+          "description": "Lifetime monsters defeated."
+        },
+        "faceSlaps": {
+          "type": "integer",
+          "description": "Total rival face-slap events conquered."
+        },
+        "mapIndex": {
+          "type": "integer",
+          "description": "Currently selected map index (0 to 4)."
+        },
+        "abyssFloor": {
+          "type": "integer",
+          "description": "Highest Endless Abyss floor reached."
+        },
+        "combatPower": {
+          "type": "integer",
+          "description": "Computed total combat power."
+        },
+        "bonusAtk": {
+          "type": "integer",
+          "description": "Permanent bonus attack gained from system effects."
+        },
+        "bonusDef": {
+          "type": "integer",
+          "description": "Permanent bonus defense gained from system effects."
+        },
+        "bonusHp": {
+          "type": "integer",
+          "description": "Permanent bonus max HP gained from system effects."
+        },
+        "perksJson": {
+          "type": "string",
+          "description": "Serialized JSON map of perk IDs to stacks.",
+          "maxLength": 4000
+        },
+        "equippedJson": {
+          "type": "string",
+          "description": "Serialized JSON map of equipped gear slots.",
+          "maxLength": 12000
+        },
+        "inventoryJson": {
+          "type": "string",
+          "description": "Serialized JSON list of backpack gear items.",
+          "maxLength": 24000
+        },
+        "devouredBossesJson": {
+          "type": "string",
+          "description": "Serialized JSON array of devoured boss IDs.",
+          "maxLength": 2000
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Epoch millisecond timestamp of the latest save."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "systemId",
+        "systemLevel",
+        "realmIndex",
+        "level",
+        "exp",
+        "gold",
+        "counterPoints",
+        "enhanceStones",
+        "totalKills",
+        "faceSlaps",
+        "mapIndex",
+        "abyssFloor",
+        "combatPower",
+        "bonusAtk",
+        "bonusDef",
+        "bonusHp",
+        "perksJson",
+        "equippedJson",
+        "inventoryJson",
+        "devouredBossesJson",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public cultivation power and Endless Abyss ranking entry for an authenticated player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the ranked player.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown on the Celestial Leaderboard.",
+          "maxLength": 40
+        },
+        "systemId": {
+          "type": "string",
+          "description": "Awakened random system ID.",
+          "maxLength": 32
+        },
+        "systemLevel": {
+          "type": "integer",
+          "description": "Current random system level (1 to 10)."
+        },
+        "realmIndex": {
+          "type": "integer",
+          "description": "Current cultivation realm index (0 to 9)."
+        },
+        "combatPower": {
+          "type": "integer",
+          "description": "Highest recorded combat power."
+        },
+        "abyssFloor": {
+          "type": "integer",
+          "description": "Highest Endless Abyss floor cleared."
+        },
+        "totalKills": {
+          "type": "integer",
+          "description": "Total monsters defeated."
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Epoch millisecond timestamp of the latest leaderboard update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "systemId",
+        "systemLevel",
+        "realmIndex",
+        "combatPower",
+        "abyssFloor",
+        "totalKills",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": "PlayerSave",
+      "description": "Private player cultivation save document keyed by Firebase Auth UID."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": "LeaderboardEntry",
+      "description": "Celestial Combat Power and Endless Abyss leaderboard entries keyed by Firebase Auth UID."
+    }
+  }
+}

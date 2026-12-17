@@ -1,0 +1,159 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection /players/{playerId} (ID: Firebase Auth UID) -> Private player cultivation save:
+//    - ownerId: string (required, immutable, == playerId, 1..128 chars)
+//    - displayName: string (required, 1..40 chars)
+//    - systemId: string (required, enum: 'drop' | 'stat' | 'perk' | 'crit' | 'devour')
+//    - systemLevel: int (required, 1..10)
+//    - realmIndex: int (required, 0..9)
+//    - level: int (required, 1..9999)
+//    - exp: int (required, 0..1000000000)
+//    - gold: int (required, 0..1000000000)
+//    - counterPoints: int (required, 0..1000000000)
+//    - enhanceStones: int (required, 0..1000000000)
+//    - totalKills: int (required, 0..1000000000)
+//    - faceSlaps: int (required, 0..1000000)
+//    - mapIndex: int (required, 0..4)
+//    - abyssFloor: int (required, 1..9999)
+//    - combatPower: int (required, 0..1000000000)
+//    - bonusAtk: int (required, 0..100000000)
+//    - bonusDef: int (required, 0..100000000)
+//    - bonusHp: int (required, 0..1000000000)
+//    - perksJson: string (required, <= 4000 chars)
+//    - equippedJson: string (required, <= 12000 chars)
+//    - inventoryJson: string (required, <= 24000 chars)
+//    - devouredBossesJson: string (required, <= 2000 chars)
+//    - updatedAt: int (required, > 0)
+//
+// 2. Collection /leaderboard/{entryId} (ID: Firebase Auth UID) -> Public non-PII ranking card:
+//    - ownerId: string (required, immutable, == entryId, 1..128 chars)
+//    - displayName: string (required, 1..40 chars, public nickname only, no PII)
+//    - systemId: string (required, enum: 'drop' | 'stat' | 'perk' | 'crit' | 'devour')
+//    - systemLevel: int (required, 1..10)
+//    - realmIndex: int (required, 0..9)
+//    - combatPower: int (required, 0..1000000000)
+//    - abyssFloor: int (required, 1..9999)
+//    - totalKills: int (required, 0..1000000000)
+//    - updatedAt: int (required, > 0)
+//
+// Access Matrix:
+// - /players/{playerId}: get/delete: owner only; list: denied; create: owner only (ownerId == request.auth.uid == playerId + full schema validation); update: owner only (ownerId immutable + full schema validation).
+// - /leaderboard/{entryId}: get/list: any authenticated user (non-PII public rankings); create: owner only (ownerId == request.auth.uid == entryId + full schema validation); update: owner only (ownerId immutable + full schema validation); delete: owner only.
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidSystemId(val) {
+      return val is string
+        && (val == 'drop' || val == 'stat' || val == 'perk' || val == 'crit' || val == 'devour');
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidPlayerSave(data, expectedUid) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'systemId', 'systemLevel', 'realmIndex',
+          'level', 'exp', 'gold', 'counterPoints', 'enhanceStones',
+          'totalKills', 'faceSlaps', 'mapIndex', 'abyssFloor', 'combatPower',
+          'bonusAtk', 'bonusDef', 'bonusHp', 'perksJson', 'equippedJson',
+          'inventoryJson', 'devouredBossesJson', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'systemId', 'systemLevel', 'realmIndex',
+          'level', 'exp', 'gold', 'counterPoints', 'enhanceStones',
+          'totalKills', 'faceSlaps', 'mapIndex', 'abyssFloor', 'combatPower',
+          'bonusAtk', 'bonusDef', 'bonusHp', 'perksJson', 'equippedJson',
+          'inventoryJson', 'devouredBossesJson', 'updatedAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && data.ownerId == expectedUid
+        && isBoundedString(data.displayName, 1, 40)
+        && isValidSystemId(data.systemId)
+        && isIntInRange(data.systemLevel, 1, 10)
+        && isIntInRange(data.realmIndex, 0, 9)
+        && isIntInRange(data.level, 1, 9999)
+        && isIntInRange(data.exp, 0, 1000000000)
+        && isIntInRange(data.gold, 0, 1000000000)
+        && isIntInRange(data.counterPoints, 0, 1000000000)
+        && isIntInRange(data.enhanceStones, 0, 1000000000)
+        && isIntInRange(data.totalKills, 0, 1000000000)
+        && isIntInRange(data.faceSlaps, 0, 1000000)
+        && isIntInRange(data.mapIndex, 0, 4)
+        && isIntInRange(data.abyssFloor, 1, 9999)
+        && isIntInRange(data.combatPower, 0, 1000000000)
+        && isIntInRange(data.bonusAtk, 0, 100000000)
+        && isIntInRange(data.bonusDef, 0, 100000000)
+        && isIntInRange(data.bonusHp, 0, 1000000000)
+        && isBoundedString(data.perksJson, 2, 4000)
+        && isBoundedString(data.equippedJson, 2, 12000)
+        && isBoundedString(data.inventoryJson, 2, 24000)
+        && isBoundedString(data.devouredBossesJson, 2, 2000)
+        && isIntInRange(data.updatedAt, 1, 9999999999999);
+    }
+
+    function isValidLeaderboardEntry(data, expectedUid) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'systemId', 'systemLevel', 'realmIndex',
+          'combatPower', 'abyssFloor', 'totalKills', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'systemId', 'systemLevel', 'realmIndex',
+          'combatPower', 'abyssFloor', 'totalKills', 'updatedAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && data.ownerId == expectedUid
+        && isBoundedString(data.displayName, 1, 40)
+        && isValidSystemId(data.systemId)
+        && isIntInRange(data.systemLevel, 1, 10)
+        && isIntInRange(data.realmIndex, 0, 9)
+        && isIntInRange(data.combatPower, 0, 1000000000)
+        && isIntInRange(data.abyssFloor, 1, 9999)
+        && isIntInRange(data.totalKills, 0, 1000000000)
+        && isIntInRange(data.updatedAt, 1, 9999999999999);
+    }
+
+    match /players/{playerId} {
+      allow get: if isOwner(playerId);
+      allow list: if false;
+      allow create: if isOwner(playerId)
+        && isValidPlayerSave(request.resource.data, playerId);
+      allow update: if isOwner(playerId)
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidPlayerSave(request.resource.data, playerId);
+      allow delete: if isOwner(playerId);
+    }
+
+    match /leaderboard/{entryId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(entryId)
+        && isValidLeaderboardEntry(request.resource.data, entryId);
+      allow update: if isOwner(entryId)
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidLeaderboardEntry(request.resource.data, entryId);
+      allow delete: if isOwner(entryId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

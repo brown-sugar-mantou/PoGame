@@ -1,0 +1,12 @@
+{
+  "apiKey": "AIzaSyDUwnKiTdmlJaSLADPxwt4OdLqUpfod0Ck",
+  "appId": "1:1040701395385:web:0693d9afed8c8f9c61e668",
+  "authDomain": "hoshino-game.firebaseapp.com",
+  "measurementId": "G-Q7FH95E3Z7",
+  "messagingSenderId": "1040701395385",
+  "projectId": "hoshino-game",
+  "projectNumber": "1040701395385",
+  "storageBucket": "hoshino-game.firebasestorage.app",
+  "firestoreDatabaseId": "pogame-system-db",
+  "version": "2"
+}

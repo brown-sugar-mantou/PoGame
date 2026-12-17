@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "hoshino-game",
+    "production": "hoshino-game"
+  }
+}

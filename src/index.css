@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-ink: #0b0f1a;
+    --bg-slate: #141b2d;
+    --cyber-cyan: #00f0ff;
+    --cult-gold: #ffd700;
+    --mythic-red: #ff2e63;
+    --spirit-jade: #2af598;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #0b0f1a;
+    font-family: 'DotGothic16', 'Noto Sans TC', monospace, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+}
+
+.font-pixel-en {
+  font-family: 'Press Start 2P', 'DotGothic16', monospace;
+}
+
+.pixel-render {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pixel-panel {
+  background: linear-gradient(180deg, rgba(16, 24, 42, 0.94) 0%, rgba(11, 15, 26, 0.96) 100%);
+  border: 2px solid rgba(0, 240, 255, 0.65);
+  box-shadow:
+    0 0 0 2px #060911,
+    0 0 18px rgba(0, 240, 255, 0.22),
+    inset 0 0 20px rgba(0, 240, 255, 0.08);
+}
+
+.pixel-panel-gold {
+  background: linear-gradient(180deg, rgba(32, 24, 12, 0.95) 0%, rgba(14, 12, 20, 0.97) 100%);
+  border: 2px solid rgba(255, 215, 0, 0.8);
+  box-shadow:
+    0 0 0 2px #060911,
+    0 0 22px rgba(255, 215, 0, 0.25),
+    inset 0 0 18px rgba(255, 215, 0, 0.1);
+}
+
+.pixel-panel-red {
+  background: linear-gradient(180deg, rgba(40, 12, 24, 0.95) 0%, rgba(14, 10, 18, 0.97) 100%);
+  border: 2px solid rgba(255, 46, 99, 0.85);
+  box-shadow:
+    0 0 0 2px #060911,
+    0 0 22px rgba(255, 46, 99, 0.3),
+    inset 0 0 18px rgba(255, 46, 99, 0.12);
+}
+
+.pixel-btn {
+  position: relative;
+  border: 2px solid rgba(0, 240, 255, 0.7);
+  background: linear-gradient(180deg, #132842 0%, #0b1628 100%);
+  box-shadow: 0 3px 0 #040914, inset 0 1px 0 rgba(0, 240, 255, 0.35);
+  transition: transform 80ms ease, filter 120ms ease, border-color 120ms ease;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  filter: brightness(1.18);
+  border-color: #00f0ff;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #040914;
+}
+
+.pixel-btn-gold {
+  border: 2px solid #ffd700;
+  background: linear-gradient(180deg, #523b08 0%, #2a1c04 100%);
+  box-shadow: 0 3px 0 #140c00, 0 0 14px rgba(255, 215, 0, 0.28);
+}
+
+.pixel-btn-red {
+  border: 2px solid #ff2e63;
+  background: linear-gradient(180deg, #5c1028 0%, #2d0714 100%);
+  box-shadow: 0 3px 0 #160208, 0 0 14px rgba(255, 46, 99, 0.32);
+}
+
+.scanline-overlay {
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 240, 255, 0.03) 3px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+}
+
+@keyframes tickerGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(0, 240, 255, 0.55);
+  }
+}
+
+.animate-sys-glow {
+  animation: tickerGlow 2.4s ease-in-out infinite;
+}
+
+/* Custom thin pixel scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #090d16;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.45);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.8);
+}
